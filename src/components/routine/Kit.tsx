@@ -41,6 +41,7 @@ const NAV = [
   { key: 'build', label: 'Routine', icon: 'conditioner', href: '/routine/build' },
   { key: 'gaps', label: 'Gap report', icon: 'mirror', href: '/routine/gaps' },
   { key: 'shop', label: 'Shop', icon: 'hair_food', href: '/routine/shop' },
+  { key: 'scan', label: 'Scan', icon: 'scalp_massage', href: '/routine/scan' },
   { key: 'goals', label: 'About you', icon: 'learn', href: '/routine/about' },
   { key: 'plans', label: 'Royal plans', icon: 'crown', href: '/routine/plans' },
   { key: 'tracker', label: 'Routine tracker', icon: 'goal_target', href: 'tracker' },
@@ -151,6 +152,7 @@ function Menu({ open, onClose, active }: { open: boolean; onClose: () => void; a
               <View style={{ height: 8 }} />
               {navRow(NAV.find(n => n.key === 'build')!)}
               {navRow(NAV.find(n => n.key === 'shop')!)}
+              {navRow(NAV.find(n => n.key === 'scan')!)}
               <Text style={st.menuHead}>Beauty</Text>
               {SECTIONS.map(c => {
                 const started = !!c.area && working.includes(c.area);
@@ -171,7 +173,7 @@ function Menu({ open, onClose, active }: { open: boolean; onClose: () => void; a
                 </Pressable>
               ))}
               <View style={{ height: 1, backgroundColor: 'rgba(17,17,20,0.08)', marginVertical: 10 }} />
-              {NAV.filter(n => !['profile', 'build', 'shop'].includes(n.key)).map(navRow)}
+              {NAV.filter(n => !['profile', 'build', 'shop', 'scan'].includes(n.key)).map(navRow)}
             </ScrollView>
           </Pressable>
         </Animated.View>
@@ -196,7 +198,7 @@ export function Shell({ active, children, side, footer, step, hideNav, glass, si
       <View style={{ flex: 1 }} />
       {r.bag.length ? <BagPill n={r.bag.reduce((t, k) => t + Math.max(1, r.qty?.[k] ?? 1), 0)} /> : null}
       {step && !toasting ? <Text style={[st.meta, r.bag.length ? { marginLeft: 12 } : null]}>{step}</Text> : null}
-      {path !== '/routine/chat' && path !== '/routine/plans' && (wide || hideNav || NO_TABS.includes(path)) ? <AskMoi style={{ marginLeft: 12 }} /> : null}
+      {path !== '/routine/chat' && path !== '/routine/plans' ? <AskMoi style={{ marginLeft: 12 }} /> : null}
     </View>
   );
   const scrollRef = useRef<ScrollViewInstance>(null);
@@ -236,41 +238,12 @@ export function Shell({ active, children, side, footer, step, hideNav, glass, si
           {footer ? (wide
             ? <View style={[st.wFooter, { backgroundColor: 'transparent', borderTopColor: 'rgba(255,255,255,0.4)' }]}><View style={{ maxWidth: 808, width: '100%', alignSelf: 'center', flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 12 }}>{footer}</View></View>
             : <View style={[st.mFooter, { backgroundColor: 'transparent' }]}>{footer}</View>) : null}
-          {!wide && !hideNav && !NO_TABS.includes(path) ? <RoutineTabs path={path} /> : null}
         </View>
         {wide && side && silver ? <ScrollView style={st.side} contentContainerStyle={{ padding: 16, paddingTop: 24 }}>{side}</ScrollView> : wide && side ? <ScrollView style={st.side} contentContainerStyle={{ padding: 16, paddingTop: 24 }}><View {...fill('glass-panel')} style={{ gap: 12, borderRadius: 26, padding: 20, backgroundColor: 'rgba(255,255,255,0.66)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.7)' }}>{side}</View></ScrollView> : null}
       </View>
       <Menu open={menu} onClose={() => setMenu(false)} active={active} />
       <CelebrateLayer />
     </SafeAreaView>
-    </View>
-  );
-}
-
-// Four simple tabs: outline icons, lowercase labels, the active tab in ink. Profile and home live in the menu.
-const NO_TABS = ['/routine/chat', '/routine/plans', '/routine/checkout', '/routine/handoff', '/routine/welcome'];
-const TABS = [
-  { key: 'scan', label: 'scan', href: '/routine/scan', d: 'M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3' },
-  { key: 'routine', label: 'routine', href: '/routine/build', d: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM8 12.5l2.7 2.7L16 9.5' },
-  { key: 'shop', label: 'shop', href: '/routine/shop', d: 'M5 8h14l-1 12H6zM9 8V6.5a3 3 0 0 1 6 0V8' },
-  { key: 'moi', label: 'moi', href: '/routine/chat', d: 'M4.5 5.5h15v10h-8l-4.5 3.5v-3.5h-2.5zM9 10.5h.01M12 10.5h.01M15 10.5h.01' },
-] as const;
-function RoutineTabs({ path }: { path: string }) {
-  const ring = (f?: boolean) => (f ? ({ outlineStyle: 'solid', outlineWidth: 2, outlineColor: '#5F4FC4', outlineOffset: 2 } as any) : null);
-  return (
-    <View accessibilityRole="tablist" style={{ flexDirection: 'row', paddingHorizontal: 8, paddingTop: 6, paddingBottom: 4, borderTopWidth: 1, borderTopColor: 'rgba(29,29,34,0.06)' }}>
-      {TABS.map(t => {
-        const on = path === t.href;
-        const col = on ? '#1D1D22' : '#8A8D98';
-        return (
-          <Pressable key={t.key} accessibilityRole="tab" accessibilityLabel={t.label} accessibilityState={{ selected: on }}
-            onPress={() => { haptic('select'); if (!on) router.navigate(t.href as any); }}
-            style={({ hovered, pressed, focused }: any) => ({ flex: 1, alignItems: 'center', gap: 4, paddingVertical: 8, borderRadius: 14, backgroundColor: pressed ? 'rgba(29,29,34,0.07)' : hovered && !on ? 'rgba(29,29,34,0.04)' : 'transparent', transform: [{ scale: pressed ? 0.95 : 1 }], ...ring(focused) })}>
-            <Svg width={26} height={26} viewBox="0 0 24 24"><Path d={t.d} stroke={col} strokeWidth={on ? 2 : 1.7} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
-            <Text style={{ fontFamily: on ? F.semibold : F.medium, fontSize: 12, color: col }}>{t.label}</Text>
-          </Pressable>
-        );
-      })}
     </View>
   );
 }
