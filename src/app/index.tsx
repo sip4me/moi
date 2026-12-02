@@ -77,7 +77,7 @@ function Home() {
       <View style={{ width: '100%', maxWidth: 1440, alignSelf: 'center', paddingHorizontal: wide ? 70 : 20, marginTop: wide ? 36 : 18, flexDirection: wide ? 'row' : 'column', alignItems: 'center', justifyContent: 'space-between', gap: wide ? 40 : 24 }}>
         <View style={{ flex: wide ? 1 : undefined, maxWidth: wide ? 620 : undefined, width: '100%', alignItems: 'center' }}>
           <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: wide ? 108 : 64, lineHeight: wide ? 112 : 70, color: WINE, textAlign: 'center' }}>beauty is genius</Text>
-          <Text style={{ fontFamily: F.displayItalic, fontSize: wide ? 30 : 23, color: INK, marginTop: wide ? 18 : 8, marginBottom: wide ? 56 : 24, textAlign: 'center' }}>Make any routine.</Text>
+          <Text style={{ fontFamily: F.display, fontSize: wide ? 30 : 23, color: INK, marginTop: wide ? 18 : 8, marginBottom: wide ? 56 : 24, textAlign: 'center' }}>Make any routine.</Text>
           {card}
         </View>
         {media}

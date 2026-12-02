@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import React from 'react';
-import { Text, View } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
+import { Image, Text, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 import { INK, Key, SitePage, useSiteWide, WINE } from '../components/home/Site';
 import { useFounding, useOffer } from '../lib/routine/access';
 import { haptic } from '../lib/haptics';
@@ -12,27 +12,11 @@ import { F } from '../theme';
 
 type Plan = { name: string; line: string; price: string; note: string; was?: string; plus?: string; perks: string[]; to: string; icon: 0 | 1 | 2; tag?: string };
 
-function Sprig({ level }: { level: 0 | 1 | 2 }) {
-  // A sprig that grows a bloom per plan: one, three, then a full flower.
-  const c = '#2A2F45';
-  return (
-    <Svg width={56} height={60} viewBox="0 0 56 60">
-      <Path d="M28 58V24" stroke={c} strokeWidth={1.8} strokeLinecap="round" />
-      <Circle cx={28} cy={14} r={8} stroke={c} strokeWidth={1.8} fill="none" />
-      <Circle cx={28} cy={14} r={3} stroke={c} strokeWidth={1.6} fill="none" />
-      {level >= 1 ? <>
-        <Path d="M28 44c-6-2-10-6-12-12M28 44c6-2 10-6 12-12" stroke={c} strokeWidth={1.8} fill="none" strokeLinecap="round" />
-        <Circle cx={14} cy={28} r={4} stroke={c} strokeWidth={1.6} fill="none" />
-        <Circle cx={42} cy={28} r={4} stroke={c} strokeWidth={1.6} fill="none" />
-      </> : <Path d="M28 40c-5 0-9-3-11-8M28 40c5 0 9-3 11-8" stroke={c} strokeWidth={1.8} fill="none" strokeLinecap="round" />}
-      {level >= 2 ? <>
-        {[0, 60, 120, 180, 240, 300].map(a => <Circle key={a} cx={28 + 9 * Math.sin(a * Math.PI / 180)} cy={14 - 9 * Math.cos(a * Math.PI / 180)} r={4} stroke={c} strokeWidth={1.5} fill="none" />)}
-        <Circle cx={10} cy={46} r={3.5} stroke={c} strokeWidth={1.6} fill="none" />
-        <Circle cx={46} cy={46} r={3.5} stroke={c} strokeWidth={1.6} fill="none" />
-        <Path d="M28 52c-8 0-14-3-16-6M28 52c8 0 14-3 16-6" stroke={c} strokeWidth={1.6} fill="none" strokeLinecap="round" />
-      </> : null}
-    </Svg>
-  );
+// Plan stickers, in order: the baby bird with a rattle, the dove with a letter, then Moi's royal crown.
+const STICKERS = [require('../../assets/sticker-bird-rattle.webp'), require('../../assets/sticker-dove.webp'), require('../../assets/crown-pink.png')];
+const STICKER_ALT = ['A baby bird carrying a rattle', 'A dove carrying a letter', 'Moi’s royal crown'];
+function Sticker({ level }: { level: 0 | 1 | 2 }) {
+  return <Image source={STICKERS[level]} resizeMode="contain" style={{ width: 92, height: 80 }} accessibilityLabel={STICKER_ALT[level]} />;
 }
 
 function Check() {
@@ -43,7 +27,7 @@ function Card({ p, wide }: { p: Plan; wide: boolean }) {
   return (
     <View style={{ flex: wide ? 1 : undefined, maxWidth: wide ? 400 : undefined, borderRadius: 28, padding: wide ? 32 : 26, backgroundColor: 'rgba(255,255,255,0.72)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.9)', shadowColor: '#2A2F45', shadowOpacity: 0.08, shadowRadius: 30, shadowOffset: { width: 0, height: 16 } }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-        <Sprig level={p.icon} />
+        <Sticker level={p.icon} />
         {p.tag ? <View style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: '#F3E5CD' }}><Text style={{ fontFamily: F.semibold, fontSize: 12, color: '#7A5A1E' }}>{p.tag}</Text></View> : null}
       </View>
       <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: 44, lineHeight: 50, color: '#111114', marginTop: 22 }}>{p.name}</Text>
