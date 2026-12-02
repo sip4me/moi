@@ -202,7 +202,7 @@ export default function Chat() {
   const goalChips = (title: string, list: typeof GOALS) => (
     <View style={{ gap: 8 }}>
       <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 12, color: '#6C6A80' }}>{title}</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{list.map(g => chip(g.label, false, () => pickGoal(g)))}{last?.local !== 'routine' ? chip('Show my routine', false, showRoutine, true) : null}</View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{list.map(g => chip(g.label, false, () => pickGoal(g)))}{title === 'Keep going' && last?.local !== 'routine' ? chip('Show my routine', false, showRoutine, true) : null}</View>
     </View>
   );
   // Their routine, right in the chat. Local, so it never uses a free message.
