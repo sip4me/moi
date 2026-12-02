@@ -19,10 +19,11 @@ export default function Faq() {
   const { width } = useWindowDimensions();
   const wide = width >= 960;
   const [open, setOpen] = useState<string | null>(null);
+  const [all, setAll] = useState(false); // 3 questions first, the rest after See more
   useEffect(() => {
     if (!web) return;
     const id = decodeURIComponent(window.location.hash.replace('#', ''));
-    if (FAQ.some(f => f.id === id)) { setOpen(id); setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: 'center' }), 80); }
+    if (FAQ.some(f => f.id === id)) { setOpen(id); if (FAQ.findIndex(f => f.id === id) >= 3) setAll(true); setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: 'center' }), 80); }
   }, []);
   const toggle = (id: string) => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
@@ -50,7 +51,7 @@ export default function Faq() {
           </View>
 
           <View style={{ gap: wide ? 14 : 12 }}>
-            {FAQ.map(f => {
+            {(all ? FAQ : FAQ.slice(0, 3)).map(f => {
               const on = open === f.id;
               return (
                 <View key={f.id} nativeID={f.id} style={{ borderRadius: 22, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: on ? 'rgba(31,63,168,0.25)' : 'rgba(20,20,19,0.06)', shadowColor: '#5A4630', shadowOpacity: 0.06, shadowRadius: 16, shadowOffset: { width: 0, height: 6 } }}>
@@ -75,7 +76,12 @@ export default function Faq() {
             })}
           </View>
 
-          <Text style={{ marginTop: 36, textAlign: 'center', fontFamily: F.medium, fontSize: 16, color: MUTED }}>
+          <Pressable onPress={() => { LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut); setAll(a => !a); }} accessibilityRole="button" accessibilityState={{ expanded: all }}
+            style={({ hovered, pressed, focused }: any) => ({ alignSelf: 'center', marginTop: 28, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 24, paddingVertical: 13, borderRadius: 999, backgroundColor: pressed ? 'rgba(31,63,168,0.10)' : hovered ? 'rgba(31,63,168,0.05)' : '#FFFFFF', borderWidth: 1.5, borderColor: BLUE, transform: [{ scale: pressed ? 0.97 : 1 }], ...ring(focused) })}>
+            <Text style={{ fontFamily: SANS, fontWeight: '700', fontSize: 15, color: BLUE }}>{all ? 'See fewer' : `See more (${FAQ.length - 3})`}</Text>
+            <Svg width={12} height={12} viewBox="0 0 12 12" style={{ transform: [{ rotate: all ? '180deg' : '0deg' }] }}><Path d="M2 4l4 4 4-4" stroke={BLUE} strokeWidth={2} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
+          </Pressable>
+          <Text style={{ marginTop: 28, textAlign: 'center', fontFamily: F.medium, fontSize: 16, color: MUTED }}>
             Still have questions?{' '}
             <Text accessibilityRole="link" onPress={() => Linking.openURL(`mailto:${EMAIL}`)} style={{ fontFamily: SANS, fontWeight: '700', color: BLUE, textDecorationLine: 'underline' }}>Contact us</Text>
           </Text>
