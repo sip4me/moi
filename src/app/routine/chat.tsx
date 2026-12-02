@@ -15,6 +15,7 @@ import { syncReady } from '../../lib/routine/nudges';
 import { applyAnswer, type Question } from '../../lib/routine/questions';
 import { shadeOf } from '../../lib/routine/shade';
 import { shine } from '../../lib/routine/shine';
+import { RoutineInChat } from '../../components/routine/RoutineInChat';
 import { F } from '../../theme';
 
 const crown = require('../../../assets/crown-pink.png');
@@ -326,37 +327,8 @@ export default function Chat() {
     );
   };
 
-  // A live mini version of the Routine tab: steps in order, what's filled, and a way into the full screen.
-  const routineCard = () => {
-    const steps = allSteps(rs).filter(x => !x.step.skipped);
-    const done = steps.filter(x => x.step.item).length;
-    const where = steps[0]?.where;
-    const shown = steps.filter(x => x.where === where).slice(0, 6);
-    const rest = steps.filter(x => x.where === where).length - shown.length;
-    return (
-      <View style={{ gap: 12, padding: 16, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.92)', borderWidth: 1, borderColor: 'rgba(29,29,34,0.10)' }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Text style={{ fontFamily: F.display, fontSize: 22, color: '#1D1D22' }}>{`Your ${where ? where.toLowerCase() : ''} routine`.replace('  ', ' ')}</Text>
-          <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 12, color: '#5E6272' }}>{`${done}/${steps.length}`}</Text>
-        </View>
-        <View style={{ height: 4, borderRadius: 2, backgroundColor: 'rgba(43,63,200,0.12)', overflow: 'hidden' }}><View style={{ width: `${steps.length ? (done / steps.length) * 100 : 0}%`, height: 4, backgroundColor: '#2B3FC8' }} /></View>
-        {shown.length ? shown.map(({ step }, n) => (
-          <View key={step.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <View style={{ width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: step.item ? '#1E7B45' : 'transparent', borderWidth: step.item ? 0 : 1.5, borderColor: 'rgba(29,29,34,0.25)' }}>
-              {step.item ? <Svg width={11} height={11} viewBox="0 0 24 24"><Path d="M5 12.5l4.5 4.5L19 7.5" stroke="#fff" strokeWidth={3} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg> : <Text style={{ fontSize: 10, color: '#6A6E7C' }}>{n + 1}</Text>}
-            </View>
-            <Text numberOfLines={1} style={{ flex: 1, fontFamily: SYS ?? F.medium, fontSize: 14, color: step.item ? '#1D1D22' : '#6A6E7C' }}>{step.item ? step.item.name : `Add ${step.label.toLowerCase()}`}</Text>
-          </View>
-        )) : <Text style={T}>No steps yet. Pick a goal and I’ll start one.</Text>}
-        {rest > 0 ? <Text style={{ fontFamily: SYS ?? F.medium, fontSize: 12, color: '#6A6E7C' }}>{`+${rest} more step${rest === 1 ? '' : 's'}`}</Text> : null}
-        <Pressable onPress={() => router.push('/routine/build')} accessibilityRole="button" accessibilityLabel="Open my routine"
-          style={({ hovered, pressed, focused }: any) => ({ height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? '#EDEDF1' : hovered ? '#F6F6F8' : '#FFFFFF', borderWidth: 1, borderColor: hovered ? 'rgba(17,17,20,0.35)' : 'rgba(17,17,20,0.18)', transform: [{ scale: pressed ? 0.98 : 1 }], ...ring(focused) })}>
-          <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 13, color: '#111114' }}>Open my routine</Text>
-        </Pressable>
-      </View>
-    );
-  };
-
+  // The Routine tab's editor in the chat. Only the newest one is shown, so there's never two copies of the routine.
+  const lastRoutine = [...msgs].reverse().find(x => x.local === 'routine')?.id;
   const last = msgs[msgs.length - 1];
   return (
     <Shell glass active="build"
@@ -376,7 +348,7 @@ export default function Chat() {
       </View>
       </View>}>
       <ScrollView ref={scroll} onContentSizeChange={() => { if (!landed.current) { landed.current = true; toEnd(false); } }} contentContainerStyle={{ gap: 12, paddingBottom: 8 }}>
-        {msgs.map(m => m.role === 'user' ? (
+        {msgs.filter(m => m.local !== 'routine' || m.id === lastRoutine).map(m => m.role === 'user' ? (
           <View key={m.id} style={{ alignSelf: 'flex-end', maxWidth: '80%', gap: 6, padding: m.photo ? 6 : 0, paddingVertical: m.photo ? 6 : 10, paddingHorizontal: m.photo ? 6 : 14, borderRadius: 16, backgroundColor: '#EDE3D3', borderWidth: 1, borderColor: 'rgba(120,90,50,0.10)' }}>
             {m.photo ? <Image source={{ uri: m.photo }} style={{ width: 170, height: 170, borderRadius: 14 }} accessibilityLabel="Your inspiration photo" /> : null}
             {m.text ? <Text style={[T, { color: '#1D1D22' }]}>{m.text}</Text> : null}
@@ -396,7 +368,7 @@ export default function Chat() {
                   </Pressable>
                 ) : null}<Text style={{ fontFamily: F.regular, fontSize: 11, lineHeight: 15, color: '#6C6F7A' }}>{`${m.cards.some(x => x.source === 'moi' || (x as any).amazon) ? 'As an Amazon Associate, Moi earns from qualifying purchases. ' : ''}${m.cards.some(x => x.source === 'web') ? 'Web finds aren’t checked by Moi; the brand’s site has the current details.' : 'The store shows the current price.'}`}</Text></View> : null}
               {/* Tap answers: only on the latest message. */}
-              {m.local === 'routine' ? routineCard() : null}
+              {m.local === 'routine' && m.id === lastRoutine ? <RoutineInChat /> : null}
               {m.local === 'photo' ? <View style={{ flexDirection: 'row' }}>{chip('Upload inspiration', false, sendPhoto, true)}</View> : null}
               {m.local === 'paywall' ? <Btn label="Unlock Moi Royal" onPress={() => router.push('/routine/plans')} /> : null}
               {m.local === 'ready' && !rs.readyAsked ? (
