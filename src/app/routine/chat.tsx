@@ -400,17 +400,17 @@ export default function Chat() {
     <Shell glass active="build"
       footer={<View style={{ width: '100%', alignItems: 'center' }}><View style={{ width: '100%', maxWidth: 720, gap: 6 }}>
         {free ? <Text accessibilityLiveRegion="polite" style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 12, color: free ? '#3A3C45' : '#B42318', textAlign: 'center' }}>{`${free} free message${free === 1 ? '' : 's'} left`}</Text> : null}
-        {/* Composer: a wide pill with attach on the left and a round chrome send key, so it's clear photos can go in too. */}
-        <View style={{ width: '100%', flexDirection: 'row', alignItems: 'center', gap: 6, padding: 7, paddingLeft: 10, borderRadius: 999, backgroundColor: 'rgba(236,236,236,0.94)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.95)', shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 22, shadowOffset: { width: 0, height: 12 } }}>
-        <Pressable onPress={sendPhoto} disabled={busy} accessibilityRole="button" accessibilityLabel="Attach a photo" accessibilityHint="Add an inspiration look, a shelf or a product label" accessibilityState={{ disabled: busy }} hitSlop={6}
-          style={({ hovered, pressed, focused }: any) => ({ width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? 'rgba(0,0,0,0.08)' : hovered && !busy ? 'rgba(0,0,0,0.05)' : 'transparent', opacity: busy ? 0.45 : 1, ...ring(focused) })}>
-          <Svg width={22} height={22} viewBox="0 0 24 24"><Path d="M20.5 11.5l-8.2 8.2a5 5 0 0 1-7.1-7.1l8.6-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.6 1.6 0 0 1-2.3-2.3l7.9-7.9" stroke="#6E7078" strokeWidth={1.9} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
-        </Pressable>
+        {/* Composer: a wide pill with attach next to send and a round chrome send key, so it's clear photos can go in too. */}
+        <View style={{ width: '100%', flexDirection: 'row', alignItems: 'center', gap: 4, padding: 6, paddingLeft: 20, borderRadius: 999, backgroundColor: '#E7E7E7', shadowColor: '#000', shadowOpacity: 0.10, shadowRadius: 20, shadowOffset: { width: 0, height: 12 } }}>
         <TextInput value={text} onChangeText={setText} onSubmitEditing={send} placeholder={msgs.some(m => m.role === 'user') ? 'Reply to Moi…' : 'Ask Moi or attach a photo'} placeholderTextColor="#8A8DA0" accessibilityLabel="Message Moi"
           style={{ flex: 1, fontFamily: F.medium, fontSize: 15, color: '#1D1D22', paddingVertical: 10, paddingHorizontal: 4, ...({ outlineStyle: 'none' } as object) }} />
+        <Pressable onPress={sendPhoto} disabled={busy} accessibilityRole="button" accessibilityLabel="Attach a photo" accessibilityHint="Add an inspiration look, a shelf or a product label" accessibilityState={{ disabled: busy }} hitSlop={6}
+          style={({ hovered, pressed, focused }: any) => ({ width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? 'rgba(0,0,0,0.08)' : hovered && !busy ? 'rgba(0,0,0,0.05)' : 'transparent', opacity: busy ? 0.45 : 1, ...ring(focused) })}>
+          <Svg width={30} height={30} viewBox="0 0 24 24"><Path d="M7 8.5v7a5 5 0 0 0 10 0V7a3.5 3.5 0 0 0-7 0v8.5a1.5 1.5 0 0 0 3 0V8.5" stroke="#B4B4B4" strokeWidth={2.2} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
+        </Pressable>
         <Pressable {...fill('chrome-orb')} onPress={send} disabled={!text.trim() || busy} accessibilityRole="button" accessibilityLabel="Send" accessibilityState={{ disabled: !text.trim() || busy }}
-          style={({ focused }: any) => ({ width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E6E6E6', ...ring(focused) })}>
-          <Svg width={20} height={20} viewBox="0 0 24 24"><Path d="M12 19V5M6 11l6-6 6 6" stroke={text.trim() && !busy ? '#2E2E2E' : '#8E8E8E'} strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
+          style={({ focused }: any) => ({ width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E6E6E6', ...ring(focused) })}>
+          <Svg width={24} height={24} viewBox="0 0 24 24"><Path d="M12 19V5M6 11l6-6 6 6" stroke={text.trim() && !busy ? '#8A8A8A' : '#ABABAB'} strokeWidth={3} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
         </Pressable>
       </View>
       </View></View>}>
