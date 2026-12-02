@@ -113,10 +113,10 @@ export default function Look() {
         <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
           <Image source={crown} style={{ width: 30, height: 30, marginTop: 6 }} resizeMode="contain" />
           <View style={[bubble, { flex: 1, backgroundColor: 'rgba(255,255,255,0.85)', borderWidth: 0.5, borderColor: 'rgba(20,20,40,0.10)' }]}>
-            <Text {...({ dataSet: { grad: 'title' } } as any)} style={{ fontFamily: SYS ?? F.bold, fontWeight: '700', fontSize: 17, lineHeight: 22, color: '#1D1D22' }}>You can achieve this look:</Text>
+            <Text {...({ dataSet: { grad: 'title' } } as any)} style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 17, lineHeight: 22, color: '#1D1D22' }}>You can achieve this look:</Text>
             {s.lookRead && !reading ? (
               <View style={{ gap: 2 }}>
-                <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '700', fontSize: 14, color: '#1D1D22' }}>{s.lookRead.name}</Text>
+                <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 14, color: '#1D1D22' }}>{s.lookRead.name}</Text>
                 <Text style={{ fontFamily: SYS ?? F.medium, fontSize: 13, lineHeight: 18, color: '#4A4858' }}>{s.lookRead.summary}</Text>
               </View>
             ) : null}

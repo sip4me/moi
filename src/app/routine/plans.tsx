@@ -89,7 +89,7 @@ export default function Plans() {
   // Paid: nothing is held any more, it's theirs.
   useEffect(() => { if (a.ok && s.heldUntil) { setRoutine(r => ({ ...r, heldUntil: undefined })); syncHeld(null); } }, [a.ok, s.heldUntil]);
 
-  const H = { fontFamily: SYS ?? F.bold, fontWeight: '700' as const, fontSize: wide ? 28 : 23, lineHeight: wide ? 33 : 28, letterSpacing: -0.6, color: '#111114', textAlign: 'center' as const };
+  const H = { fontFamily: SYS ?? F.semibold, fontWeight: '600' as const, fontSize: wide ? 28 : 23, lineHeight: wide ? 33 : 28, letterSpacing: -0.6, color: '#111114', textAlign: 'center' as const };
   const G = { dataSet: { grad: 'title' } } as any; // the steel-to-ink title gradient used on every page
   const small = { fontFamily: SYS ?? F.medium, fontSize: 13, color: '#6C6A80', textAlign: 'center' as const };
   if (a.ok) {
@@ -112,7 +112,7 @@ export default function Plans() {
           <View style={{ alignSelf: 'stretch', gap: 10, padding: 18, borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.75)', borderWidth: 0.5, borderColor: 'rgba(20,20,40,0.10)' }}>
             {unlocked.map(x => (
               <View key={x} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: '#111114', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#fff', fontSize: 12, fontWeight: '700' }}>✓</Text></View>
+                <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: '#111114', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#fff', fontSize: 12, fontWeight: '600' }}>✓</Text></View>
                 <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 14, color: '#111114' }}>{x}</Text>
               </View>
             ))}
@@ -187,7 +187,7 @@ export default function Plans() {
     const cents = { routine_monthly: 400, routine_founder: 2400, routine_yearly: 2400, routine_standard: 1000 }[offer.open ? pick : 'routine_standard'];
     const now = `$${((cents * (100 - won)) / 10000).toFixed(2)}`;
     return result({
-      art: <View style={{ paddingHorizontal: 18, paddingVertical: 10, borderRadius: 16, backgroundColor: '#111114' }}><Text style={{ fontFamily: SYS ?? F.bold, fontWeight: '800', fontSize: 34, color: '#F0A6BE' }}>{`${won}% OFF`}</Text></View>,
+      art: <View style={{ paddingHorizontal: 18, paddingVertical: 10, borderRadius: 16, backgroundColor: '#111114' }}><Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '700', fontSize: 34, color: '#F0A6BE' }}>{`${won}% OFF`}</Text></View>,
       title: `You won ${won}% off`,
       sub: `Your first payment is ${now} instead of ${base.price}. Then ${base.price} ${cents >= 2400 ? 'a year' : 'a month'}, cancel anytime.`,
       main: { label: `Claim ${won}% off`, on: () => buy(offer.open ? pick : 'routine_standard', true) },
@@ -226,9 +226,9 @@ export default function Plans() {
         </Pressable>
         {offerOn && !offer.loading ? (
           <View style={{ alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 18, backgroundColor: '#111114' }}>
-            <View style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, backgroundColor: '#F0A6BE' }}><Text style={{ fontFamily: SYS ?? F.bold, fontWeight: '800', fontSize: 14, color: '#111114' }}>{`${off}% OFF`}</Text></View>
+            <View style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, backgroundColor: '#F0A6BE' }}><Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '700', fontSize: 14, color: '#111114' }}>{`${off}% OFF`}</Text></View>
             <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '700', fontSize: 14, color: '#fff' }}>{`Ends in ${countdown(offer.left)}`}</Text>
+              <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 14, color: '#fff' }}>{`Ends in ${countdown(offer.left)}`}</Text>
               <Text style={{ fontFamily: SYS ?? F.medium, fontSize: 12, color: 'rgba(255,255,255,0.75)' }}>Then $10/month with unlimited searches.</Text>
             </View>
           </View>
@@ -237,7 +237,7 @@ export default function Plans() {
         {should ? (
           <View style={{ alignSelf: 'stretch', alignItems: 'center', gap: 6, paddingVertical: 14, paddingHorizontal: 16, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.75)', borderWidth: 0.5, borderColor: 'rgba(20,20,40,0.10)' }}>
             <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 13, letterSpacing: 0.6, color: '#6C6A80', textTransform: 'uppercase' }}>You should:</Text>
-            <Text style={{ fontFamily: SYS ?? F.bold, fontWeight: '700', fontSize: 16, lineHeight: 21, color: '#111114', textAlign: 'center' }}>{should}</Text>
+            <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 16, lineHeight: 21, color: '#111114', textAlign: 'center' }}>{should}</Text>
           </View>
         ) : null}
         <View style={{ alignItems: 'center' }}>
@@ -248,8 +248,8 @@ export default function Plans() {
         <View style={{ width: 236, borderRadius: 38, borderWidth: 9, borderColor: '#111114', backgroundColor: '#fff', paddingTop: 34, paddingBottom: 14, paddingHorizontal: 12, gap: 10, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 24, shadowOffset: { width: 0, height: 12 } }}>
           <View style={{ position: 'absolute', top: 8, alignSelf: 'center', width: 70, height: 18, borderRadius: 9, backgroundColor: '#111114' }} />
           <View style={{ alignItems: 'center', gap: 6 }}>
-            <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: '#111114', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#fff', fontSize: 12, fontWeight: '700' }}>✓</Text></View>
-            <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '700', fontSize: 14, lineHeight: 18, color: '#111114', textAlign: 'center' }}>Your routine plan is ready!</Text>
+            <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: '#111114', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#fff', fontSize: 12, fontWeight: '600' }}>✓</Text></View>
+            <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 14, lineHeight: 18, color: '#111114', textAlign: 'center' }}>Your routine plan is ready!</Text>
           </View>
           <View style={{ backgroundColor: '#F4F4F7', borderRadius: 14, padding: 8, gap: 6 }}>
             <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 11, color: '#111114' }}>{gaps.length ? `${gaps.length} gap${gaps.length === 1 ? '' : 's'} to fix` : 'Your routine'}</Text>

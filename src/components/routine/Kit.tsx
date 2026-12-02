@@ -737,7 +737,7 @@ export function PickBubble({ item, gain, badge, why, inBag, onAdd, fit }: { item
         <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 15, color: C.ink, textAlign: 'center', fontVariant: ['tabular-nums'] }}>{item.price != null ? money(item.price) : 'At store'}</Text>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        {gain ? <><Ico name="up" size={11} color={BLUE} /><Text style={{ fontFamily: F.bold, fontSize: 12, color: BLUE }}>{`+${gain} fit`}</Text></> : null}
+        {gain ? <><Ico name="up" size={11} color={BLUE} /><Text style={{ fontFamily: F.semibold, fontSize: 12, color: BLUE }}>{`+${gain} fit`}</Text></> : null}
         {why ? <Text style={[st.meta, { fontSize: 12, textAlign: 'center' }]}>{gain ? `· ${why}` : why}</Text> : null}
       </View>
       <Pressable {...(inBag ? {} : fill('chrome-key'))} onPress={() => { haptic(); onAdd(); }} accessibilityRole="button" accessibilityLabel={inBag ? `Remove ${item.name} from bag` : `Add ${item.name} to bag`}
@@ -765,7 +765,7 @@ export function PickRow({ rank, item, fit, gain, badge, why, inBag, onAdd }: { r
           ) : null}
           {gain ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }} accessibilityLabel={`Raises your fit by ${gain}`}>
-              <Ico name="up" size={11} color={BLUE} /><Text style={{ fontFamily: F.bold, fontSize: 12, color: BLUE }}>{`+${gain} fit`}</Text>
+              <Ico name="up" size={11} color={BLUE} /><Text style={{ fontFamily: F.semibold, fontSize: 12, color: BLUE }}>{`+${gain} fit`}</Text>
             </View>
           ) : <Text style={[st.meta, { fontSize: 12 }]}>{`${fit}% match`}</Text>}
         </View>
@@ -795,7 +795,7 @@ export function ProductCard({ item, fit, best, inBag, onAdd, width, why, gain, b
           <Text style={[st.fitText, badge && { color: '#fff' }]}>{tag}</Text>
         </View>
         {gain ? <View style={{ position: 'absolute', top: 10, right: 10, flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999, backgroundColor: '#fff' }} accessibilityLabel={`Raises your fit by ${gain}`}>
-          <Ico name="up" size={11} color={BLUE} /><Text style={{ fontFamily: F.bold, fontSize: 12, color: BLUE }}>{`+${gain} fit`}</Text>
+          <Ico name="up" size={11} color={BLUE} /><Text style={{ fontFamily: F.semibold, fontSize: 12, color: BLUE }}>{`+${gain} fit`}</Text>
         </View> : null}
       </View>
       <View style={{ gap: 3, paddingHorizontal: 4 }}>
@@ -892,7 +892,7 @@ export function PicksFocus({ gap, picks, inBag, onToggle, more }: { gap: Gap; pi
       <View style={{ flexDirection: 'row' }}>
         {picks.slice(0, 3).map((p, n) => <View key={p.item.id} style={{ marginLeft: n ? -18 : 0, zIndex: 3 - n }}><Bubble category={p.item.category} item={p.item} size={64} /></View>)}
       </View>
-      <Text {...({ dataSet: { grad: 'title' } } as any)} style={{ fontFamily: SYS ?? F.bold, fontWeight: '700', fontSize: 24, lineHeight: 29, letterSpacing: -0.5, color: '#1D1D22', textAlign: 'center' }}>{`Picks for your ${gap.title.toLowerCase()}`}</Text>
+      <Text {...({ dataSet: { grad: 'title' } } as any)} style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 24, lineHeight: 29, letterSpacing: -0.5, color: '#1D1D22', textAlign: 'center' }}>{`Picks for your ${gap.title.toLowerCase()}`}</Text>
       <View style={{ alignItems: 'center', gap: 4 }}>
         <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 15, lineHeight: 21, color: '#1D1D22', textAlign: 'center' }}>{line}</Text>
         {note ? <Text style={{ fontFamily: SYS ?? F.medium, fontSize: 14, lineHeight: 20, color: '#4A4858', textAlign: 'center' }}>{note}</Text> : null}
@@ -1033,7 +1033,7 @@ export function ScoreBar({ score, after }: { score: number; after?: number }) {
 export const st = StyleSheet.create({
   sidebar: { width: 248, backgroundColor: '#F1F3F5', paddingHorizontal: 18, paddingVertical: 28, gap: 4 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, paddingBottom: 24 },
-  brandText: { fontFamily: F.bold, fontSize: 17, color: C.ink },
+  brandText: { fontFamily: F.semibold, fontSize: 17, color: C.ink },
   nav: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, height: 44, borderRadius: 14, borderWidth: 1.5, borderColor: 'transparent' },
   navOn: { backgroundColor: '#fff' },
   navAddon: { marginTop: 12, borderTopWidth: 1, borderTopColor: '#E3E5E8', borderTopLeftRadius: 0, borderTopRightRadius: 0, paddingTop: 12, height: 56 },
@@ -1112,7 +1112,7 @@ export const st = StyleSheet.create({
   tile: { aspectRatio: 1, borderRadius: 20, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   fit: { position: 'absolute', top: 10, left: 10, backgroundColor: '#E5F4EA', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999 },
   fitText: { fontFamily: F.semibold, fontSize: 11, color: '#1E7B45' },
-  price: { fontFamily: F.bold, fontSize: 15, color: C.ink },
+  price: { fontFamily: F.semibold, fontSize: 15, color: C.ink },
   wtb: { borderRadius: 16, borderWidth: 1, borderColor: '#EEF0F3', overflow: 'hidden' },
   wtbRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 12 },
   wtbDiv: { borderTopWidth: 1, borderTopColor: '#EEF0F3' },

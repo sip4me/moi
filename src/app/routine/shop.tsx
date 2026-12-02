@@ -12,7 +12,7 @@ import { fill } from '../../lib/routine/shine';
 import { lookNote } from '../../lib/routine/looks';
 
 const T = {
-  title: { fontFamily: SYS ?? F.bold, fontWeight: '700' as const, fontSize: 26, lineHeight: 31, letterSpacing: -0.6, color: '#111114' },
+  title: { fontFamily: SYS ?? F.semibold, fontWeight: '600' as const, fontSize: 26, lineHeight: 31, letterSpacing: -0.6, color: '#111114' },
   h2: { fontFamily: SYS ?? F.semibold, fontWeight: '600' as const, fontSize: 16, lineHeight: 21, letterSpacing: -0.2, color: '#1D1D22' },
   name: { fontFamily: SYS ?? F.semibold, fontWeight: '600' as const, fontSize: 14, lineHeight: 19, color: '#1D1D22' },
   body: { fontFamily: SYS ?? F.regular, fontWeight: '400' as const, fontSize: 14, lineHeight: 20, color: '#6E6E78' },
@@ -64,7 +64,7 @@ export default function Shop() {
       {bag.length ? (
         <>
           <View style={{ backgroundColor: '#F4F7FE', borderRadius: 16, padding: 16, gap: 10 }}>
-            <View style={{ flexDirection: 'row' }}><Text style={[st.meta, { flex: 1, color: C.gray2 }]}>Fit with your bag</Text><Text style={{ fontFamily: F.bold, fontSize: 13, color: BLUE }}>{`${score} → ${after}`}</Text></View>
+            <View style={{ flexDirection: 'row' }}><Text style={[st.meta, { flex: 1, color: C.gray2 }]}>Fit with your bag</Text><Text style={{ fontFamily: F.semibold, fontSize: 13, color: BLUE }}>{`${score} → ${after}`}</Text></View>
             <ScoreBar score={score} after={after} />
           </View>
           <View style={{ flexDirection: 'row' }}><Text style={[T.name, { flex: 1 }]}>Estimated total</Text><Text style={T.price}>{`about ${money(Math.round(total(bag) * 100) / 100)}`}</Text></View>

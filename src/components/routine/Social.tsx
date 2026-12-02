@@ -66,7 +66,7 @@ export function ShareMyRoutine({ s, size }: { s: RoutineState; size?: number }) 
       <Modal visible={sheet} transparent animationType="fade" onRequestClose={() => setSheet(false)}>
         <Pressable onPress={() => setSheet(false)} accessibilityLabel="Close" style={{ flex: 1, backgroundColor: 'rgba(17,17,20,0.35)', justifyContent: 'flex-end', alignItems: 'center' }}>
           <Pressable onPress={() => {}} style={{ width: '100%', maxWidth: 480, backgroundColor: '#FFFFFF', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, gap: 12 }}>
-            <Text style={{ fontFamily: SYS ?? F.bold, fontWeight: '700', fontSize: 18, color: '#111114' }}>Share your routine</Text>
+            <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 18, color: '#111114' }}>Share your routine</Text>
             <Text style={{ fontFamily: SYS ?? F.medium, fontSize: 13, lineHeight: 18, color: '#4A4858' }}>Pick a name for your link. Anyone with it can see your products and follow your routine.</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <Text style={{ fontFamily: SYS ?? F.medium, fontSize: 15, color: '#5B5F6B' }}>usemoi.com/u/</Text>
@@ -117,7 +117,7 @@ export function RoutineCard({ page, onPress }: { page: Page; onPress?: () => voi
       style={({ hovered, pressed, focused }: any) => ({ gap: 10, padding: 16, borderRadius: 24, backgroundColor: pressed ? '#F0F0F3' : hovered ? '#F7F7F9' : '#FFFFFF', borderWidth: 1, borderColor: hovered ? 'rgba(17,17,20,0.22)' : 'rgba(17,17,20,0.10)', transform: [{ scale: pressed ? 0.99 : 1 }], ...ring(focused) })}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <View style={{ flex: 1, gap: 2 }}>
-          <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '700', fontSize: 15, color: '#111114' }}>{page.name || `@${page.handle}`}</Text>
+          <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 15, color: '#111114' }}>{page.name || `@${page.handle}`}</Text>
           <Text style={{ fontFamily: SYS ?? F.medium, fontSize: 12, color: '#6C6A80' }}>{[`@${page.handle}`, `${stepCount(page.routine)} products`, page.followers ? `${page.followers} follower${page.followers === 1 ? '' : 's'}` : null].filter(Boolean).join(' · ')}</Text>
         </View>
         <ShareButton onPress={() => { sharePage(page); }} label={`Share ${page.name || '@' + page.handle}'s routine`} size={32} />

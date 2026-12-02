@@ -35,7 +35,7 @@ export default function Routines() {
     router.push('/routine/look');
   };
 
-  const title = { fontFamily: SYS ?? F.bold, fontWeight: '700' as const, fontSize: 24, color: '#111114' };
+  const title = { fontFamily: SYS ?? F.semibold, fontWeight: '600' as const, fontSize: 24, color: '#111114' };
   const sub = { fontFamily: SYS ?? F.medium, fontSize: 13, lineHeight: 19, color: '#4A4858' };
   const empty = (text: string, cta?: { label: string; on: () => void }) => (
     <View style={{ gap: 12, padding: 18, borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.6)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.85)' }}>
@@ -59,7 +59,7 @@ export default function Routines() {
           <Pressable key={r.key} onPress={() => tryMoi(r)} accessibilityRole="button" accessibilityLabel={`Try ${r.name}`}
             style={({ hovered }: any) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 24, backgroundColor: hovered ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.75)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.9)' })}>
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '700', fontSize: 15, color: '#111114' }}>{r.name}</Text>
+              <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 15, color: '#111114' }}>{r.name}</Text>
               <Text style={sub}>{r.blurb}</Text>
             </View>
             <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 13, color: '#111114' }}>Try it ›</Text>

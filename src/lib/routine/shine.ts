@@ -78,8 +78,8 @@ const CSS = `
 [data-fill="gold-coin"]:hover { filter: brightness(0.93) saturate(1.1); box-shadow: inset 0 -6px 10px rgba(120,80,10,0.4), 0 12px 20px -10px rgba(120,80,10,0.55); }
 @keyframes moi-coin { 0%, 55% { transform: translateX(-60%); } 85%, 100% { transform: translateX(60%); } }
 /* Welcome screen glassmorphism: grainy peach-to-teal ground, a frosted card with a fine white edge, and frosted bars. */
-[data-fill="glass-bg"] { position: relative; overflow: hidden; background-image: linear-gradient(180deg, #F4C7B5 0%, #E6BFC2 26%, #C2B2C3 46%, #8FA0B4 66%, #4F8197 84%, #2C6478 100%) !important; }
-[data-fill="glass-bg"]::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1; opacity: .38; mix-blend-mode: overlay;
+[data-fill="glass-bg"] { position: relative; overflow: hidden; background-image: linear-gradient(180deg, #F8DED2 0%, #F2D8DA 24%, #E6DCE8 48%, #D6E1EA 72%, #C4D9E2 100%) !important; }
+[data-fill="glass-bg"]::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1; opacity: .2; mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E"); }
 [data-fill="soft-bg"] { position: relative; overflow: hidden; background-image: linear-gradient(180deg, #F8E9E4 0%, #F4E6E7 16%, #EFE9F0 32%, #F2F2F7 46%, #F6F7FA 58%, #F6F7FA 100%) !important; }
 [data-fill="soft-bg"]::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1; opacity: .22; mix-blend-mode: overlay;
@@ -141,8 +141,8 @@ const CSS = `
   -webkit-mask-image: linear-gradient(135deg, #000 0%, #000 30%, rgba(0,0,0,0.4) 44%, transparent 56%); mask-image: linear-gradient(135deg, #000 0%, #000 30%, rgba(0,0,0,0.4) 44%, transparent 56%); filter: blur(0.6px); }
 [data-fill="ball-shadow"] { background-image: radial-gradient(closest-side, rgba(20,20,40,0.32) 0%, rgba(20,20,40,0) 100%); filter: blur(3px); }
 /* Headline text with a gradient that answers the page: steel blue into ink, like the reference titles. */
-[data-grad="title"] { background-image: linear-gradient(180deg, #4B6A8F 0%, #2A3550 55%, #14161E 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; }
-[data-grad="name"] { background-image: linear-gradient(180deg, #3E6FA8 0%, #263652 60%, #16181F 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; }
+[data-grad="title"] { background-image: linear-gradient(180deg, #6A82A6 0%, #3E4A68 55%, #2A2F3E 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; }
+[data-grad="name"] { background-image: linear-gradient(180deg, #5A80B4 0%, #3A4A68 60%, #2A2F3E 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; }
 [data-fill="glass-card"] { background-color: rgba(255,255,255,0.14) !important; background-image: linear-gradient(160deg, rgba(255,255,255,0.34) 0%, rgba(255,255,255,0.08) 45%, rgba(255,255,255,0.16) 100%) !important;
   -webkit-backdrop-filter: blur(30px) saturate(135%); backdrop-filter: blur(30px) saturate(135%); border-color: rgba(255,255,255,0.6) !important;
   box-shadow: inset 0 1px 0 rgba(255,255,255,0.7), inset 0 0 0 1px rgba(255,255,255,0.12), 0 40px 70px -30px rgba(25,40,70,0.45); }

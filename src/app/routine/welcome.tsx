@@ -151,11 +151,11 @@ export default function Welcome() {
   );
   const cx = W / 2 - cw / 2, cy = H / 2 - ch / 2;
   return (
-    <View {...fill('glass-bg')} style={{ flex: 1, backgroundColor: '#B7AFC2' }}>
+    <View {...fill('glass-bg')} style={{ flex: 1, backgroundColor: '#EADFE6' }}>
       {/* Colour behind the glass: crimson to amber top left, mauve to sage right, coral bottom left. */}
-      {orb(cw * 0.72, cx - cw * 0.26, cy - ch * 0.1, 'o1', '#E8A06B', '#C8164E', 10, 8)}
-      {orb(cw * 0.66, Math.min(cx + cw * 0.62, W - cw * 0.66 * 0.62), cy + ch * 0.24, 'o2', '#C996A8', '#5E9468', -8, 10)}
-      {orb(cw * 0.46, cx - cw * 0.04, cy + ch * 0.74, 'o3', '#F4A38C', '#E06B4F', 8, -6)}
+      {orb(cw * 0.72, cx - cw * 0.26, cy - ch * 0.1, 'o1', '#F5C2A0', '#E58AA4', 10, 8)}
+      {orb(cw * 0.66, Math.min(cx + cw * 0.62, W - cw * 0.66 * 0.62), cy + ch * 0.24, 'o2', '#E2C2CE', '#A9CBB0', -8, 10)}
+      {orb(cw * 0.46, cx - cw * 0.04, cy + ch * 0.74, 'o3', '#F9C6B4', '#F0A08A', 8, -6)}
       <SafeAreaView style={{ flex: 1, zIndex: 2 }}>
         {/* Get started: straight to sign-up, then the questions. */}
         {/* Signed in: straight to their routine. New here: sign-up, then the questions. */}
@@ -277,7 +277,7 @@ export default function Welcome() {
             </Text>
           </View>
         ) : null}
-        <Text style={{ textAlign: 'center', paddingBottom: 18, fontFamily: F.medium, fontSize: 12, letterSpacing: 0.4, color: 'rgba(255,255,255,0.82)' }}>© 2026 Moi</Text>
+        <Text style={{ textAlign: 'center', paddingBottom: 18, fontFamily: F.medium, fontSize: 12, letterSpacing: 0.4, color: '#5A5F72' }}>© 2026 Moi</Text>
       </SafeAreaView>
     </View>
   );

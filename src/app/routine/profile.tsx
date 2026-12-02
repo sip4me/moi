@@ -104,7 +104,7 @@ export default function RoutineProfile() {
           {a.ok ? <Image source={crown} resizeMode="contain" style={{ position: 'absolute', top: -1, left: 17, width: 27, height: 27.4, transform: [{ rotate: '-26deg' }] }} /> : null}
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={{ fontFamily: F.bold, fontSize: 26, color: C.ink }}>{name && name !== 'Your name' ? name : 'Your royal profile'}</Text>
+          <Text style={{ fontFamily: F.semibold, fontSize: 26, color: C.ink }}>{name && name !== 'Your name' ? name : 'Your royal profile'}</Text>
           <Text style={{ fontFamily: F.medium, fontSize: 14, color: C.gray }}>{[plan, hair].filter(Boolean).join(' · ')}</Text>
         </View>
         <Pressable onPress={() => router.push('/settings')} style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, backgroundColor: pressed ? '#E3E3E6' : '#F2F2F4', alignItems: 'center', justifyContent: 'center' })} accessibilityLabel="Settings">

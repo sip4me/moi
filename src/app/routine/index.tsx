@@ -37,7 +37,7 @@ export default function Start() {
     setRoutine(r => ({ ...r, started: true, ...(picked === 'new' ? { beauty: { ...(r.beauty ?? {}), ...Object.fromEntries(BEAUTY_ROUTINES.filter(b => (r.areas ?? []).includes(b.area)).map(b => [b.key, tailoredBeauty(r, b.key)])) } } : {}) }));
     router.push({ pathname: '/routine/build', params: { area: (s.areas ?? ['hair'])[0] ?? 'hair' } }); };
   return (
-    <Shell glass active="start" hideNav={!wide && !s.started} footer={wide ? undefined : <><Btn label="Continue" onPress={go} glow={!!picked} /><Text style={[st.meta, { textAlign: 'center', fontSize: 12, color: 'rgba(255,255,255,0.88)' }]}>Free to start.</Text></>}>
+    <Shell glass active="start" hideNav={!wide && !s.started} footer={wide ? undefined : <><Btn label="Continue" onPress={go} glow={!!picked} /><Text style={[st.meta, { textAlign: 'center', fontSize: 12, color: '#4A4F63' }]}>Free to start.</Text></>}>
       <GlassCard solid style={{ gap: 24, maxWidth: 640, padding: wide ? 32 : 20 }}>
         <View style={{ gap: 12 }}>
           <Text style={[st.h1, { fontSize: wide ? 60 : 40, lineHeight: wide ? 62 : 42 }]}>Find the gaps in your routine.</Text>

@@ -54,7 +54,7 @@ export default function RoutinePage() {
       <Shell glass>
         <View style={{ gap: 12, maxWidth: 480, alignSelf: 'center', alignItems: 'center', marginTop: 40, padding: 24, borderRadius: 28, backgroundColor: 'rgba(255,255,255,0.38)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.65)' }}>
           <Image source={crown} style={{ width: 64, height: 64, opacity: 0.5 }} resizeMode="contain" />
-          <Text style={{ fontFamily: SYS ?? F.bold, fontWeight: '700', fontSize: 20, color: '#111114' }}>This routine isn’t public</Text>
+          <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 20, color: '#111114' }}>This routine isn’t public</Text>
           <Text style={[T, { textAlign: 'center' }]}>The link may be wrong, or its owner made it private.</Text>
           <Btn label="Build my own routine" onPress={() => router.replace('/routine/welcome')} />
         </View>
@@ -67,7 +67,7 @@ export default function RoutinePage() {
       <View style={{ gap: 14, maxWidth: 560, alignSelf: 'center', width: '100%' }}>
         <View style={{ alignItems: 'center', gap: 6, padding: 20, borderRadius: 28, backgroundColor: 'rgba(255,255,255,0.38)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.65)', ...({ backdropFilter: 'blur(22px)' } as any) }}>
           <Image source={crown} style={{ width: 52, height: 52, transform: [{ rotate: '-14deg' }] }} resizeMode="contain" />
-          <Text {...({ dataSet: { grad: 'title' } } as any)} style={{ fontFamily: SYS ?? F.bold, fontWeight: '700', fontSize: 22, color: '#111114', textAlign: 'center' }}>{page.name || `@${page.handle}`}</Text>
+          <Text {...({ dataSet: { grad: 'title' } } as any)} style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 22, color: '#111114', textAlign: 'center' }}>{page.name || `@${page.handle}`}</Text>
           <Text style={[T, { color: '#6C6A80' }]}>{[`@${page.handle}`, `${stepCount(page.routine)} products`, `${page.followers ?? 0} follower${page.followers === 1 ? '' : 's'}`].join(' · ')}</Text>
           {page.bio ? <Text style={[T, { textAlign: 'center' }]}>{page.bio}</Text> : null}
           {!page.is_public && mine ? <Text style={[T, { color: '#A8576A' }]}>Only you can see this. Make it public from your profile.</Text> : null}
@@ -79,7 +79,7 @@ export default function RoutinePage() {
 
         {page.routine?.look ? (
           <View style={{ gap: 4, padding: 16, borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.75)' }}>
-            <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '700', fontSize: 15, color: '#111114' }}>{page.routine.look.name}</Text>
+            <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 15, color: '#111114' }}>{page.routine.look.name}</Text>
             {page.routine.look.summary ? <Text style={T}>{page.routine.look.summary}</Text> : null}
           </View>
         ) : null}

@@ -243,7 +243,7 @@ export default function Chat() {
           {swatch(hex, category, item ?? undefined)}
           <View style={{ flex: 1, gap: 2 }}>
             {meta(c.step, c.shadeMatch, web)}
-            <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '700', fontSize: 14, lineHeight: 18, color: '#111114' }}>{name}</Text>
+            <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 14, lineHeight: 18, color: '#111114' }}>{name}</Text>
             <Text style={{ fontFamily: SYS ?? F.medium, fontSize: 13, lineHeight: 17, color: '#4A4858' }}>{c.why}</Text>
           </View>
         </View>
