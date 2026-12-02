@@ -3,17 +3,18 @@ import React, { useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Image, Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { Btn, Bubble, Shell, SYS, TypingDots, useWide } from '../../components/routine/Kit';
+import { Btn, Bubble, Shell, SYS, useWide } from '../../components/routine/Kit';
 import { logClick, openStore, storeLinks, withUtm } from '../../lib/routine/affiliate';
 import { takeProductPhoto } from '../../lib/routine/capture';
 import { sendChat, type ChatMsg, type MoiCard } from '../../lib/routine/chat';
 import { shrink } from '../../lib/routine/readLook';
 import { useAccess } from '../../lib/routine/access';
-import { CHAT_KEY, getRoutine, itemKey, placeItems, session, setRoutine, useRoutine, type Area, type Item } from '../../lib/routine/model';
+import { allSteps, CHAT_KEY, getRoutine, itemKey, placeItems, session, setRoutine, useRoutine, type Area, type Item } from '../../lib/routine/model';
 import { enablePush } from '../../lib/push';
 import { syncReady } from '../../lib/routine/nudges';
 import { applyAnswer, type Question } from '../../lib/routine/questions';
 import { shadeOf } from '../../lib/routine/shade';
+import { shine } from '../../lib/routine/shine';
 import { F } from '../../theme';
 
 const crown = require('../../../assets/crown-pink.png');
@@ -36,6 +37,21 @@ const TYPES: { label: string; area?: Area }[] = [
   { label: 'Bath & body', area: 'body' }, { label: 'Tools & devices' }, { label: 'Wellness' },
 ];
 
+/** What Moi is weighing, in plain words, shown under "Matching routine". Built from their own answers. */
+function thinkSteps(said: string, photo: boolean): string[] {
+  const r = getRoutine();
+  const h = r.hair ?? {};
+  const about = [h.texture && (!r.areas?.length || r.areas.includes('hair')) ? `${h.texture} hair` : null, r.areas?.length && !r.areas.includes('hair') ? `${r.areas.map(a => (a === 'skin' ? 'skincare' : a === 'body' ? 'bath & body' : a)).join(' and ')} routine` : null, h.budget ? `budget ${h.budget}` : null].filter(Boolean).join(', ');
+  const owned = allSteps(r).filter(x => x.step.item).length;
+  const q = said.replace(/\s+/g, ' ').trim();
+  return [
+    photo ? 'Reading the look in your photo' : `Reading your question${q && q.length < 60 ? `: “${q}”` : ''}`,
+    about ? `What I know about you: ${about}` : 'Checking what you’ve told me so far',
+    owned ? `Your routine has ${owned} product${owned === 1 ? '' : 's'}, so I look for what’s missing` : 'Your routine is empty so far, so I start with the basics',
+    'Choosing picks that work well together',
+  ];
+}
+
 /** Build a routine in conversation: tap answers save into the routine, product cards add to it. */
 export default function Chat() {
   const wide = useWide();
@@ -45,6 +61,11 @@ export default function Chat() {
   const [msgs, setMsgs] = useState<ChatMsg[]>(fromInspo ? [] : kept);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
+  // The thinking trace: steps appear one by one while Moi works; finished answers keep theirs, folded.
+  const [thinking, setThinking] = useState<string[]>([]);
+  const [shown, setShown] = useState(1);
+  const [open, setOpen] = useState<Record<string, boolean>>({});
+  useEffect(() => { if (!busy) return; setShown(1); const t = setInterval(() => setShown(n => Math.min(n + 1, 4)), 900); return () => clearInterval(t); }, [busy]);
   const [multi, setMulti] = useState<string[]>([]);
   const [added, setAdded] = useState<Record<string, boolean>>({});
   const scroll = useRef<any>(null);
@@ -83,7 +104,8 @@ export default function Chat() {
     // Out of free messages: the paywall again, without another round trip.
     if (free === 0) { setMsgs(m => (m[m.length - 1]?.local === 'paywall' ? m : [...m, { id: id(), role: 'moi', text: 'You’ve used your 4 free messages. Unlock Moi Royal to keep chatting, get every pick for your look, and save your routine.', local: 'paywall' }])); return; }
     const base = [...(after ?? msgs), { id: id(), role: 'user' as const, text: show, ...(photo ? { photo: photo.uri } : {}) }];
-    setMsgs(base); setBusy(true); setMulti([]);
+    const steps = thinkSteps(said, !!photo);
+    setThinking(steps); setMsgs(base); setBusy(true); setMulti([]);
     const history = base.map((m, n) => ({ role: m.role === 'user' ? 'user' as const : 'assistant' as const, text: n === base.length - 1 ? said : m.local === 'photo' ? '' : m.text })).filter(m => m.text);
     const r = await sendChat(history, getRoutine(), photo?.data).catch(() => ({ ok: false as const, why: 'error' as const }));
     setBusy(false);
@@ -101,7 +123,7 @@ export default function Chat() {
     if (r.save.length) setRoutine(x => r.save.reduce((acc, a) => applyAnswer(acc, a.key, a.value), x));
     setFree(r.royal ? null : r.left);
     setMsgs(m => {
-      const next = [...m, { id: id(), role: 'moi' as const, text: r.text, ask: r.ask, cards: r.cards }];
+      const next = [...m, { id: id(), role: 'moi' as const, text: r.text, ask: r.ask, cards: r.cards, steps }];
       // After the first picks, invite an inspiration photo to refine them (once).
       const firstPicks = !m.some(x => x.cards?.length);
       if (r.cards.length && (r.royal || r.left > 0) && firstPicks && !m.some(x => x.local === 'photo') && !photo) next.push({ id: id(), role: 'moi', text: 'Feel free to send me an inspiration picture, and I’ll refine these to match the look.', local: 'photo' });
@@ -252,6 +274,28 @@ export default function Chat() {
     );
   };
 
+  // "Matching routine…" with a blue shimmer while Moi works, then a folded trace above the answer.
+  const think = (key: string, steps: string[], live: boolean) => {
+    const expanded = live || !!open[key];
+    const list = live ? steps.slice(0, shown) : steps;
+    return (
+      <View key={`t-${key}`} style={{ gap: 8 }} accessibilityLiveRegion={live ? 'polite' : undefined}>
+        <Pressable onPress={live ? undefined : () => setOpen(o => ({ ...o, [key]: !o[key] }))} disabled={live} accessibilityRole="button"
+          accessibilityLabel={live ? 'Moi is matching your routine' : expanded ? 'Hide how Moi matched your routine' : 'Show how Moi matched your routine'} accessibilityState={{ expanded, disabled: live }}
+          style={({ hovered, pressed, focused }: any) => ({ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4, paddingHorizontal: 6, marginLeft: -6, borderRadius: 8, backgroundColor: pressed ? 'rgba(63,99,201,0.12)' : hovered && !live ? 'rgba(63,99,201,0.07)' : 'transparent', ...ring(focused) })}>
+          <Image source={crown} style={{ width: 18, height: 18 }} resizeMode="contain" />
+          <Text {...(live ? shine('think') : {})} style={{ fontFamily: SYS ?? F.medium, fontSize: 14, color: '#5E6272' }}>{live ? 'Matching routine…' : 'Matched your routine'}</Text>
+          <Svg width={14} height={14} viewBox="0 0 24 24" style={{ transform: [{ rotate: expanded ? '180deg' : '0deg' }] }}><Path d="M6 9.5l6 6 6-6" stroke="#5E6272" strokeWidth={2.2} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
+        </Pressable>
+        {expanded ? (
+          <View style={{ gap: 6, paddingLeft: 12, marginLeft: 2, borderLeftWidth: 2, borderLeftColor: 'rgba(63,99,201,0.35)' }}>
+            {list.map((t, n) => <Text key={n} style={{ fontFamily: SYS ?? F.regular, fontSize: 12.5, lineHeight: 18, color: live && n === list.length - 1 ? '#3A3E4C' : '#6A6E7C' }}>{t}</Text>)}
+          </View>
+        ) : null}
+      </View>
+    );
+  };
+
   const last = msgs[msgs.length - 1];
   return (
     <Shell glass active="build"
@@ -262,25 +306,25 @@ export default function Chat() {
           style={({ hovered, pressed, focused }: any) => ({ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? '#DADDE2' : hovered && !busy ? '#E6E8EB' : '#F1F3F5', opacity: busy ? 0.45 : 1, marginLeft: -6, ...ring(focused) })}>
           <Svg width={18} height={18} viewBox="0 0 24 24"><Path d="M4 7h3l2-2h6l2 2h3v12H4z" stroke="#111114" strokeWidth={1.8} fill="none" strokeLinejoin="round" /><Path d="M12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" stroke="#111114" strokeWidth={1.8} fill="none" /></Svg>
         </Pressable>
-        <TextInput value={text} onChangeText={setText} onSubmitEditing={send} placeholder="Ask Moi anything about your routine" placeholderTextColor="#8A8DA0" accessibilityLabel="Message Moi"
+        <TextInput value={text} onChangeText={setText} onSubmitEditing={send} placeholder={msgs.some(m => m.role === 'user') ? 'Reply to Moi…' : 'Ask Moi anything about your routine'} placeholderTextColor="#8A8DA0" accessibilityLabel="Message Moi"
           style={{ flex: 1, fontFamily: F.medium, fontSize: 15, color: '#1D1D22', paddingVertical: 8, ...({ outlineStyle: 'none' } as object) }} />
         <Pressable onPress={send} disabled={!text.trim() || busy} accessibilityRole="button" accessibilityLabel="Send" accessibilityState={{ disabled: !text.trim() || busy }}
-          style={({ hovered, pressed, focused }: any) => ({ width: 38, height: 38, borderRadius: 19, backgroundColor: hovered && text.trim() && !busy ? '#2A2A30' : '#111114', alignItems: 'center', justifyContent: 'center', opacity: text.trim() && !busy ? 1 : 0.3, transform: [{ scale: pressed ? 0.94 : 1 }], ...ring(focused) })}>
+          style={({ hovered, pressed, focused }: any) => ({ width: 38, height: 38, borderRadius: 19, backgroundColor: hovered && text.trim() && !busy ? '#2A3D80' : '#1B2A5E', alignItems: 'center', justifyContent: 'center', opacity: text.trim() && !busy ? 1 : 0.3, transform: [{ scale: pressed ? 0.94 : 1 }], ...ring(focused) })}>
           <Svg width={16} height={16} viewBox="0 0 24 24"><Path d="M12 19V5M6 11l6-6 6 6" stroke="#fff" strokeWidth={2.2} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
         </Pressable>
       </View>
       </View>}>
       <ScrollView ref={scroll} onContentSizeChange={() => { if (!landed.current) { landed.current = true; toEnd(false); } }} contentContainerStyle={{ gap: 12, paddingBottom: 8 }}>
         {msgs.map(m => m.role === 'user' ? (
-          <View key={m.id} style={{ alignSelf: 'flex-end', maxWidth: '80%', gap: 6, padding: m.photo ? 6 : 0, paddingVertical: m.photo ? 6 : 10, paddingHorizontal: m.photo ? 6 : 14, borderRadius: 18, backgroundColor: '#111114' }}>
+          <View key={m.id} style={{ alignSelf: 'flex-end', maxWidth: '80%', gap: 6, padding: m.photo ? 6 : 0, paddingVertical: m.photo ? 6 : 10, paddingHorizontal: m.photo ? 6 : 14, borderRadius: 16, backgroundColor: '#EDE3D3', borderWidth: 1, borderColor: 'rgba(120,90,50,0.10)' }}>
             {m.photo ? <Image source={{ uri: m.photo }} style={{ width: 170, height: 170, borderRadius: 14 }} accessibilityLabel="Your inspiration photo" /> : null}
-            {m.text ? <Text style={[T, { color: '#fff' }]}>{m.text}</Text> : null}
+            {m.text ? <Text style={[T, { color: '#1D1D22' }]}>{m.text}</Text> : null}
           </View>
         ) : (
-          <View key={m.id} style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
-            <Image source={crown} style={{ width: 28, height: 28, marginTop: 4 }} resizeMode="contain" />
-            <View style={{ flex: 1, gap: 12, padding: 16, borderRadius: 20, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: 'rgba(17,17,20,0.10)' }}>
-              {m.text ? <Text style={T}>{m.text}</Text> : null}
+          <View key={m.id} style={{ width: '100%' }}>
+            <View style={{ gap: 12, paddingVertical: 4 }}>
+              {m.steps?.length && m.cards?.length ? think(m.id, m.steps, false) : null}
+              {m.text ? <Text style={[T, { fontSize: 15, lineHeight: 22 }]}>{m.text}</Text> : null}
               {m.cards?.length ? <View style={{ gap: 14 }}>{(more[m.id] ? m.cards : m.cards.slice(0, 2)).map(card)}
                 {m.cards.length > 2 ? (
                   <Pressable onPress={() => setMore(x => ({ ...x, [m.id]: !x[m.id] }))} accessibilityRole="button" accessibilityState={{ expanded: !!more[m.id] }}
@@ -322,14 +366,7 @@ export default function Chat() {
             </View>
           </View>
         ))}
-        {busy ? (
-          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
-            <Image source={crown} style={{ width: 28, height: 28, marginTop: 4 }} resizeMode="contain" />
-            <View style={{ paddingVertical: 12, paddingHorizontal: 16, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.88)', borderWidth: 0.5, borderColor: 'rgba(20,20,40,0.10)' }}>
-              <TypingDots />
-            </View>
-          </View>
-        ) : null}
+        {busy ? think('live', thinking, true) : null}
 
       </ScrollView>
     </Shell>

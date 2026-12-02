@@ -12,7 +12,7 @@ import { allSteps, BEAUTY_ROUTINES, getCatalog, hasInfo, type Item, type Routine
 export type MoiCard =
   | { source: 'moi'; why: string; step?: string | null; shadeMatch?: string | null; item: Item }
   | { source: 'web'; why: string; step?: string | null; shadeMatch?: string | null; brand: string; name: string; url: string; category: string | null; shade_hex: string | null; amazon?: boolean; official?: boolean };
-export type ChatMsg = { id: string; role: 'user' | 'moi'; text: string; ask?: Question | null; cards?: MoiCard[]; local?: 'area' | 'photo' | 'paywall' | 'ready'; photo?: string };
+export type ChatMsg = { id: string; role: 'user' | 'moi'; text: string; ask?: Question | null; cards?: MoiCard[]; local?: 'area' | 'photo' | 'paywall' | 'ready'; photo?: string; steps?: string[] };
 export type ChatResult = { ok: true; text: string; ask: Question | null; cards: MoiCard[]; save: { key: string; value: string }[]; left: number; royal: boolean } | { ok: false; why: 'limit' | 'off' | 'error'; limit?: number; paywall?: boolean };
 
 /** A database row as one of Moi's products. */
