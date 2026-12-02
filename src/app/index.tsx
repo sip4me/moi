@@ -39,7 +39,7 @@ function Home() {
     </View>
   );
   const media = (
-    <View style={{ width: wide ? 560 : '100%', aspectRatio: 560 / 720, borderRadius: 28, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.85)', backgroundColor: '#EFE3EA' }}>
+    <View style={{ width: wide ? 560 : '100%', aspectRatio: 560 / 720, borderRadius: 28, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.85)', backgroundColor: '#E2E3DD' }}>
       <Image source={shelf} style={{ width: '100%', height: '100%' }} resizeMode="cover" accessibilityLabel="A carved cherub holding up a shelf with two perfume bottles" />
     </View>
   );

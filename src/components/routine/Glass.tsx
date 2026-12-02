@@ -10,7 +10,7 @@ import { fill } from '../../lib/routine/shine';
  */
 export function GlassBackdrop(_: { anchor?: { w: number; h: number } }) {
   return (
-    <View {...fill('glass-bg')} pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, overflow: 'hidden', backgroundColor: '#EADFE6' }}>
+    <View {...fill('glass-bg')} pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, overflow: 'hidden', backgroundColor: '#E6E7E2' }}>
     </View>
   );
 }

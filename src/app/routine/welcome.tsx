@@ -151,7 +151,7 @@ export default function Welcome() {
   );
   const cx = W / 2 - cw / 2, cy = H / 2 - ch / 2;
   return (
-    <View {...fill('glass-bg')} style={{ flex: 1, backgroundColor: '#EADFE6' }}>
+    <View {...fill('glass-bg')} style={{ flex: 1, backgroundColor: '#E6E7E2' }}>
       {/* Colour behind the glass: crimson to amber top left, mauve to sage right, coral bottom left. */}
       {orb(cw * 0.72, cx - cw * 0.26, cy - ch * 0.1, 'o1', '#F5C2A0', '#E58AA4', 10, 8)}
       {orb(cw * 0.66, Math.min(cx + cw * 0.62, W - cw * 0.66 * 0.62), cy + ch * 0.24, 'o2', '#E2C2CE', '#A9CBB0', -8, 10)}

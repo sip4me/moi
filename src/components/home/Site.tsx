@@ -129,7 +129,7 @@ export function SiteNav({ current }: { current?: string }) {
 /** A full page on the live pink-to-blue background. */
 export function SitePage({ children, current }: { children: React.ReactNode; current?: string }) {
   return (
-    <View {...fill('glass-bg')} style={{ flex: 1, backgroundColor: '#EADFE6' }}>
+    <View {...fill('glass-bg')} style={{ flex: 1, backgroundColor: '#E6E7E2' }}>
       <SafeAreaView style={{ flex: 1, zIndex: 2 }}>
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingBottom: 40 }} showsVerticalScrollIndicator={false}>
           <SiteNav current={current} />
