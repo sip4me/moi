@@ -22,7 +22,7 @@ const crown = require('../../../assets/crown-pink.png');
 
 /** Moi Routine paywall: the full product database and picks. Yearly $24 (first 1,000 keep database access for life) or monthly $4. */
 export default function Plans() {
-  const { status, plan: lastPlan } = useLocalSearchParams<{ status?: string; plan?: string }>();
+  const { status, plan: lastPlan, want } = useLocalSearchParams<{ status?: string; plan?: string; want?: string }>();
   const s = useRoutine();
   const cat = useCatalog();
   const wide = useWide();
@@ -30,7 +30,7 @@ export default function Plans() {
   const f = useFounding();
   const founding = f?.open ?? true;
   // The launch offer leads with one plan: $4 a month.
-  const pick: RoutinePlan = 'routine_monthly';
+  const pick: RoutinePlan = want === 'routine_founder' ? 'routine_founder' : 'routine_monthly'; // the pricing page can ask for yearly
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [justPaid, setJustPaid] = useState(false);
@@ -62,7 +62,7 @@ export default function Plans() {
   const buy = async (plan?: RoutinePlan, spin = false) => {
     setBusy(true); setErr(''); setFailed('');
     try {
-      const r = await checkoutRoutine(plan ?? (offer.open ? pick : 'routine_standard'), spin);
+      const r = await checkoutRoutine(plan ?? (offer.open || pick === 'routine_founder' ? pick : 'routine_standard'), spin);
       if (r === 'test') { haptic('success'); setJustPaid(true); }
     } catch { setFailed('error'); haptic('tap'); }
     setBusy(false);
@@ -203,7 +203,7 @@ export default function Plans() {
   // Figma "34 · Paywall": one headline, a phone showing their own plan, one button, one price line.
   // Launch offer: 3 days from their first look at this page. After it ends, the plan is $10 a month.
   const offerOn = offer.open;
-  const plan: RoutinePlan = offerOn ? pick : 'routine_standard';
+  const plan: RoutinePlan = offerOn || pick === 'routine_founder' ? pick : 'routine_standard';
   const p = ROUTINE_PLANS[plan];
   const yearly = (plan as string) === 'routine_founder';
   const off = yearly ? 80 : 60; // $24/yr vs $120/yr, $4/mo vs $10/mo

@@ -16,14 +16,14 @@ const RESEND_AFTER = 30;
  * Both use a 6-digit code, never a password.
  */
 export default function SignIn() {
-  const params = useLocalSearchParams<{ mode?: Mode; next?: string }>();
+  const params = useLocalSearchParams<{ mode?: Mode; next?: string; email?: string; send?: string }>();
   const [mode, setMode] = useState<Mode>(params.mode === 'signup' ? 'signup' : 'signin');
   const next = params.next ?? '/';
   const { syncNow } = useStore();
 
   // Email codes only: they're free (custom SMTP free tier). Text codes cost money per message, so Phone is off for now.
   const method = 'email' as Method;
-  const [value, setValue] = useState('');
+  const [value, setValue] = useState(params.email ?? ''); // the home page passes the email it was given
   const [keep, setKeep] = useState(true);
   const [step, setStep] = useState<'enter' | 'code'>('enter');
   const [code, setCode] = useState('');
@@ -34,6 +34,7 @@ export default function SignIn() {
   useEffect(() => { if (wait <= 0) return; const t = setTimeout(() => setWait(w => w - 1), 1000); return () => clearTimeout(t); }, [wait]);
 
   const invalid = validate(method, value);
+  useEffect(() => { if (params.send === '1' && params.email && !validate(method, params.email)) send(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const shown = method === 'phone' ? normalisePhone(value) : value.trim();
 
   async function send() {
