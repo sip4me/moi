@@ -47,23 +47,35 @@ const CSS = `
 /* Main and round buttons: the checkout's chrome key, set in a thin silver track ring. */
 /* Action keys (reference: silver-glass keypad). A chrome bevel that runs dark → bright → grey on the left and right
    sides, a flat grey square face in the middle (::before), a thin black outline and a soft shadow underneath. */
-/* Moi silver button, built in layers like polished metal (Figma "9 · Moi silver button"):
-   1 rim gradient on the edge, 2 face gradient, 3 dark text, 4 bright top line + tinted lower edge, 5 reflection behind at 30%, 6 soft glow. */
-[data-fill="garnet"], [data-fill="lilac"], [data-fill="chrome-key"], [data-fill="chrome-key-on"] { position: relative; isolation: isolate; overflow: visible !important;
-  border: 2.5px solid transparent !important; background-color: transparent !important;
-  background: linear-gradient(180deg, #E6E9E9 0%, #C3C9C8 55%, #929E9C 100%) padding-box, linear-gradient(180deg, #FAFAFA 0%, #6B6E6E 50%, #A7C2BD 100%) border-box !important;
-  box-shadow: inset 0 2px 1px rgba(255,255,255,0.95), inset 0 -3px 4px rgba(95,131,125,0.40), 0 6px 8px -3px rgba(54,66,63,0.30), 0 10px 35px -6px rgba(147,179,174,0.35) !important;
-  transition: box-shadow .16s ease, transform .16s ease, filter .16s ease, background .16s ease; }
+/* Moi silver button: polished chrome (Figma "9 · Moi silver button"). A near-flat silver face, a 3.5px rim that is bright
+   on top and dark at the bottom, a fine #878787 outline and a soft shadow below. Neutral grey, no tint. */
+@property --moi-spin { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+@keyframes moiSpin { to { --moi-spin: 360deg; } }
+[data-fill="garnet"], [data-fill="lilac"], [data-fill="chrome-key"], [data-fill="chrome-key-on"], [data-fill="chrome-orb"] { animation: moiSpin 7s linear infinite; }
+@media (prefers-reduced-motion: reduce) { [data-fill="garnet"], [data-fill="lilac"], [data-fill="chrome-key"], [data-fill="chrome-key-on"], [data-fill="chrome-orb"] { animation: none; } }
+/* Round chrome send button (chat composer): same shimmering rim, a bright domed face. */
+[data-fill="chrome-orb"] { position: relative; border-radius: 999px !important; border: 3.5px solid transparent !important;
+  background: radial-gradient(120% 90% at 50% 18%, #FFFFFF 0%, #EDEEEE 45%, #CFD0D0 100%) padding-box, linear-gradient(180deg, rgba(255,255,255,0.30) 0%, rgba(255,255,255,0) 45%, rgba(0,0,0,0.22) 100%) border-box, conic-gradient(from var(--moi-spin, 0deg), #FFFFFF 0deg, #8C8C8C 30deg, #F4F4F4 60deg, #5F5F5F 95deg, #E8E8E8 130deg, #FFFFFF 165deg, #7B7B7B 200deg, #F1F1F1 235deg, #545454 270deg, #E4E4E4 310deg, #FFFFFF 360deg) border-box !important;
+  box-shadow: 0 0 0 1px #878787, 0 8px 14px -4px rgba(0,0,0,0.28), 0 3px 4px -2px rgba(0,0,0,0.16) !important; transition: transform .14s ease, box-shadow .14s ease, opacity .14s ease; }
+[data-fill="chrome-orb"]:hover { box-shadow: 0 0 0 1px #878787, 0 11px 18px -5px rgba(0,0,0,0.30), 0 3px 4px -2px rgba(0,0,0,0.16) !important; }
+[data-fill="chrome-orb"]:active { transform: translateY(1px) scale(.97); background: radial-gradient(120% 90% at 50% 18%, #E9EAEA 0%, #D6D7D7 60%, #C2C3C3 100%) padding-box, linear-gradient(180deg, rgba(255,255,255,0.30) 0%, rgba(255,255,255,0) 45%, rgba(0,0,0,0.22) 100%) border-box, conic-gradient(from var(--moi-spin, 0deg), #FFFFFF 0deg, #8C8C8C 30deg, #F4F4F4 60deg, #5F5F5F 95deg, #E8E8E8 130deg, #FFFFFF 165deg, #7B7B7B 200deg, #F1F1F1 235deg, #545454 270deg, #E4E4E4 310deg, #FFFFFF 360deg) border-box !important; }
+[data-fill="chrome-orb"]:focus-visible { outline: 2px solid #5F4FC4; outline-offset: 4px; }
+[data-fill="chrome-orb"][aria-disabled="true"] { opacity: .6; }
+[data-fill="garnet"], [data-fill="lilac"], [data-fill="chrome-key"], [data-fill="chrome-key-on"] { position: relative; isolation: isolate; overflow: visible !important; border-radius: 999px !important;
+  border: 3.5px solid transparent !important; background-color: transparent !important;
+  background: linear-gradient(180deg, #CECECE 0%, #C5C5C5 55%, #C4C4C4 100%) padding-box, linear-gradient(180deg, rgba(255,255,255,0.30) 0%, rgba(255,255,255,0) 45%, rgba(0,0,0,0.22) 100%) border-box, conic-gradient(from var(--moi-spin, 0deg), #FFFFFF 0deg, #8C8C8C 30deg, #F4F4F4 60deg, #5F5F5F 95deg, #E8E8E8 130deg, #FFFFFF 165deg, #7B7B7B 200deg, #F1F1F1 235deg, #545454 270deg, #E4E4E4 310deg, #FFFFFF 360deg) border-box !important;
+  box-shadow: 0 0 0 1px #878787, 0 8px 14px -4px rgba(0,0,0,0.28), 0 3px 4px -2px rgba(0,0,0,0.16) !important;
+  transition: box-shadow .16s ease, transform .16s ease, background .16s ease; }
 [data-fill="garnet"]::before, [data-fill="lilac"]::before, [data-fill="chrome-key"]::before, [data-fill="chrome-key-on"]::before { content: none !important; }
 [data-fill="garnet"]:hover, [data-fill="lilac"]:hover, [data-fill="chrome-key"]:hover {
-  background: linear-gradient(180deg, #F0F2F2 0%, #CDD3D2 55%, #9DA9A7 100%) padding-box, linear-gradient(180deg, #FFFFFF 0%, #6B6E6E 50%, #A7C2BD 100%) border-box !important;
-  box-shadow: inset 0 2px 1px rgba(255,255,255,1), inset 0 -3px 4px rgba(95,131,125,0.40), 0 8px 10px -3px rgba(54,66,63,0.32), 0 14px 40px -6px rgba(147,179,174,0.45) !important; }
+  background: linear-gradient(180deg, #D8D8D8 0%, #CBCBCB 100%) padding-box, linear-gradient(180deg, rgba(255,255,255,0.30) 0%, rgba(255,255,255,0) 45%, rgba(0,0,0,0.22) 100%) border-box, conic-gradient(from var(--moi-spin, 0deg), #FFFFFF 0deg, #8C8C8C 30deg, #F4F4F4 60deg, #5F5F5F 95deg, #E8E8E8 130deg, #FFFFFF 165deg, #7B7B7B 200deg, #F1F1F1 235deg, #545454 270deg, #E4E4E4 310deg, #FFFFFF 360deg) border-box !important;
+  box-shadow: 0 0 0 1px #878787, 0 11px 18px -5px rgba(0,0,0,0.30), 0 3px 4px -2px rgba(0,0,0,0.16) !important; }
 [data-fill="garnet"]:active, [data-fill="lilac"]:active, [data-fill="chrome-key"]:active, [data-fill="chrome-key-on"] { transform: translateY(1px);
-  background: linear-gradient(180deg, #C9CFCE 0%, #B2BAB9 55%, #8A9694 100%) padding-box, linear-gradient(180deg, #F2F2F2 0%, #6B6E6E 50%, #A7C2BD 100%) border-box !important;
-  box-shadow: inset 0 2px 6px rgba(54,66,63,0.35), 0 3px 5px -3px rgba(54,66,63,0.30) !important; }
-[data-fill="garnet"]:focus-visible, [data-fill="lilac"]:focus-visible, [data-fill="chrome-key"]:focus-visible { outline: 2px solid #5F4FC4; outline-offset: 3px; }
-[data-fill="garnet"][aria-disabled="true"], [data-fill="chrome-key"][aria-disabled="true"] { opacity: .45; box-shadow: none !important; transform: none; }
-[data-fill="garnet"] div, [data-fill="lilac"] div, [data-fill="chrome-key"] div, [data-fill="chrome-key-on"] div { color: #262626 !important; text-shadow: 0 1px 0 rgba(255,255,255,0.35) !important; }
+  background: linear-gradient(180deg, #BDBDBD 0%, #C3C3C3 100%) padding-box, linear-gradient(180deg, rgba(255,255,255,0.30) 0%, rgba(255,255,255,0) 45%, rgba(0,0,0,0.22) 100%) border-box, conic-gradient(from var(--moi-spin, 0deg), #FFFFFF 0deg, #8C8C8C 30deg, #F4F4F4 60deg, #5F5F5F 95deg, #E8E8E8 130deg, #FFFFFF 165deg, #7B7B7B 200deg, #F1F1F1 235deg, #545454 270deg, #E4E4E4 310deg, #FFFFFF 360deg) border-box !important;
+  box-shadow: 0 0 0 1px #878787, inset 0 2px 5px rgba(0,0,0,0.22), 0 3px 5px -3px rgba(0,0,0,0.25) !important; }
+[data-fill="garnet"]:focus-visible, [data-fill="lilac"]:focus-visible, [data-fill="chrome-key"]:focus-visible { outline: 2px solid #5F4FC4; outline-offset: 4px; }
+[data-fill="garnet"][aria-disabled="true"], [data-fill="chrome-key"][aria-disabled="true"] { opacity: .45; box-shadow: 0 0 0 1px #878787 !important; transform: none; }
+[data-fill="garnet"] div, [data-fill="lilac"] div, [data-fill="chrome-key"] div, [data-fill="chrome-key-on"] div { color: #1F1F1F !important; text-shadow: 0 1px 0 rgba(255,255,255,0.4) !important; }
 [data-fill="garnet"] svg [stroke]:not([stroke="none"]), [data-fill="lilac"] svg [stroke]:not([stroke="none"]) { stroke: #111114 !important; }
 [data-fill="garnet"] svg [data-chev] { stroke: #111114 !important; }
 /* Secondary buttons, unselected chips, menu button: raised white pill (reference step 4). */
@@ -177,4 +189,4 @@ if (Platform.OS === 'web' && typeof document !== 'undefined' && !document.getEle
 /** Props that give a Text shiny letters (web) — spread onto <Text>. */
 export const shine = (kind: 'chrome' | 'rose' | 'titanium' | 'blush' | 'think') => (Platform.OS === 'web' ? ({ dataSet: { shine: kind } } as any) : {});
 /** Props that give a View a jewellery fill (web). */
-export const fill = (kind: 'cateye' | 'champagne' | 'champagne-coin' | 'cobalt-dot' | 'garnet' | 'lilac' | 'pearl' | 'pearl-on' | 'pearl-ask' | 'paper' | 'gold-coin' | 'glass-bg' | 'soft-bg' | 'soft-orb' | 'soft-frost' | 'silver-card' | 'chrome-track' | 'chrome-cell' | 'chrome-key' | 'chrome-key-on' | 'metal' | 'metal-well' | 'metal-card' | 'frost-panel' | 'ball' | 'ball-tint' | 'ball-edge' | 'ball-soft' | 'ball-glint' | 'ball-scene' | 'ball-bounce' | 'ball-arc' | 'ball-shadow' | 'bubble' | 'bubble-lens' | 'bubble-gloss' | 'bubble-chip' | 'glass-card' | 'glass-bar' | 'glass-panel') => (Platform.OS === 'web' ? ({ dataSet: { fill: kind } } as any) : {});
+export const fill = (kind: 'cateye' | 'champagne' | 'champagne-coin' | 'cobalt-dot' | 'garnet' | 'lilac' | 'pearl' | 'pearl-on' | 'pearl-ask' | 'paper' | 'gold-coin' | 'glass-bg' | 'soft-bg' | 'soft-orb' | 'soft-frost' | 'silver-card' | 'chrome-track' | 'chrome-cell' | 'chrome-key' | 'chrome-key-on' | 'chrome-orb' | 'metal' | 'metal-well' | 'metal-card' | 'frost-panel' | 'ball' | 'ball-tint' | 'ball-edge' | 'ball-soft' | 'ball-glint' | 'ball-scene' | 'ball-bounce' | 'ball-arc' | 'ball-shadow' | 'bubble' | 'bubble-lens' | 'bubble-gloss' | 'bubble-chip' | 'glass-card' | 'glass-bar' | 'glass-panel') => (Platform.OS === 'web' ? ({ dataSet: { fill: kind } } as any) : {});
