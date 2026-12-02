@@ -183,7 +183,7 @@ export function Shell({ active, children, side, footer, step, hideNav, glass, si
 }
 
 // Four simple tabs: outline icons, lowercase labels, the active tab in ink. Profile and home live in the menu.
-const NO_TABS = ['/routine/plans', '/routine/checkout', '/routine/handoff', '/routine/welcome'];
+const NO_TABS = ['/routine/chat', '/routine/plans', '/routine/checkout', '/routine/handoff', '/routine/welcome'];
 const TABS = [
   { key: 'scan', label: 'scan', href: '/routine/scan', d: 'M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3' },
   { key: 'routine', label: 'routine', href: '/routine/build', d: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM8 12.5l2.7 2.7L16 9.5' },
