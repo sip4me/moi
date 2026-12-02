@@ -4,7 +4,7 @@ import { ActivityIndicator, Animated, Image, Linking, Pressable, Text, View } fr
 import { Confetti } from '../../components/routine/Confetti';
 import { celebrate } from '../../components/routine/Celebrate';
 import { openPortal } from '../../lib/billing';
-import { Btn, Bubble, Heading, Shell, SYS, useWide } from '../../components/routine/Kit';
+import { Btn, Bubble, Heading, Shell, useWide } from '../../components/routine/Kit';
 import { Logo } from '../../components/ui';
 import { haptic } from '../../lib/haptics';
 import { checkoutRoutine, countdown, FOUNDING_CAP, refreshAccess, ROUTINE_PLANS, spinOffer, useAccess, useFounding, useOffer, type RoutinePlan } from '../../lib/routine/access';
@@ -89,9 +89,9 @@ export default function Plans() {
   // Paid: nothing is held any more, it's theirs.
   useEffect(() => { if (a.ok && s.heldUntil) { setRoutine(r => ({ ...r, heldUntil: undefined })); syncHeld(null); } }, [a.ok, s.heldUntil]);
 
-  const H = { fontFamily: SYS ?? F.semibold, fontWeight: '600' as const, fontSize: wide ? 28 : 23, lineHeight: wide ? 33 : 28, letterSpacing: -0.6, color: '#111114', textAlign: 'center' as const };
+  const H = { fontFamily: F.medium, fontWeight: '500' as const, fontSize: wide ? 28 : 23, lineHeight: wide ? 33 : 28, letterSpacing: -0.7, color: '#111114', textAlign: 'center' as const };
   const G = { dataSet: { grad: 'title' } } as any; // the steel-to-ink title gradient used on every page
-  const small = { fontFamily: SYS ?? F.medium, fontSize: 13, color: '#6C6A80', textAlign: 'center' as const };
+  const small = { fontFamily: F.regular, letterSpacing: -0.2, fontSize: 13, color: '#6C6A80', textAlign: 'center' as const };
   if (a.ok) {
     // Just paid (back from Stripe, or a test unlock): the celebration. Later visits: a calm "your plan" page.
     const fresh = status === 'success' || justPaid;
@@ -101,7 +101,7 @@ export default function Plans() {
         footer={<View style={{ width: wide ? 420 : '100%', gap: 12, alignItems: 'center' }}>
           <View style={{ width: '100%' }}><Btn label={hasInfo(s) ? 'See my picks' : 'Start with my goals'} onPress={() => router.replace(hasInfo(s) ? '/routine/gaps' : '/routine/about')} /></View>
           <Pressable onPress={toProfile} accessibilityRole="button" hitSlop={8}>
-            <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 15, color: '#111114' }}>{signedIn ? 'My profile' : 'Save my account'}</Text>
+            <Text style={{ fontFamily: F.medium, fontWeight: '500', letterSpacing: -0.4, fontSize: 15, color: '#111114' }}>{signedIn ? 'My profile' : 'Save my account'}</Text>
           </Pressable>
         </View>}>
         {fresh ? <Confetti /> : null}
@@ -113,7 +113,7 @@ export default function Plans() {
             {unlocked.map(x => (
               <View key={x} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                 <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: '#111114', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#fff', fontSize: 12, fontWeight: '600' }}>✓</Text></View>
-                <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 14, color: '#111114' }}>{x}</Text>
+                <Text style={{ fontFamily: F.medium, fontWeight: '500', letterSpacing: -0.4, fontSize: 14, color: '#111114' }}>{x}</Text>
               </View>
             ))}
           </View>
@@ -131,7 +131,7 @@ export default function Plans() {
   const textBtn = (label: string, on: () => void, danger?: boolean) => (
     <Pressable onPress={on} accessibilityRole="button" hitSlop={8}
       style={({ pressed, focused }: any) => ({ paddingVertical: 6, paddingHorizontal: 10, borderRadius: 10, opacity: pressed ? 0.6 : 1, ...(focused ? { outlineStyle: 'solid', outlineWidth: 2, outlineColor: '#5F4FC4' } : {}) } as any)}>
-      {({ hovered }: any) => <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 15, color: danger ? '#B42318' : '#111114', textDecorationLine: hovered ? 'underline' : 'none' }}>{label}</Text>}
+      {({ hovered }: any) => <Text style={{ fontFamily: F.medium, fontWeight: '500', letterSpacing: -0.4, fontSize: 15, color: danger ? '#B42318' : '#111114', textDecorationLine: hovered ? 'underline' : 'none' }}>{label}</Text>}
     </Pressable>
   );
   const result = (o: { dim?: boolean; spin?: boolean; title: string; sub: string; main?: { label: string; on: () => void; off?: boolean }; alt?: { label: string; on: () => void; danger?: boolean }; art?: React.ReactNode; note?: React.ReactNode }) => (
@@ -187,7 +187,7 @@ export default function Plans() {
     const cents = { routine_monthly: 400, routine_founder: 2400, routine_yearly: 2400, routine_standard: 1000 }[offer.open ? pick : 'routine_standard'];
     const now = `$${((cents * (100 - won)) / 10000).toFixed(2)}`;
     return result({
-      art: <View style={{ paddingHorizontal: 18, paddingVertical: 10, borderRadius: 16, backgroundColor: '#111114' }}><Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '700', fontSize: 34, color: '#F0A6BE' }}>{`${won}% OFF`}</Text></View>,
+      art: <View style={{ paddingHorizontal: 18, paddingVertical: 10, borderRadius: 16, backgroundColor: '#111114' }}><Text style={{ fontFamily: F.semibold, fontWeight: '600', letterSpacing: -0.6, fontSize: 34, color: '#F0A6BE' }}>{`${won}% OFF`}</Text></View>,
       title: `You won ${won}% off`,
       sub: `Your first payment is ${now} instead of ${base.price}. Then ${base.price} ${cents >= 2400 ? 'a year' : 'a month'}, cancel anytime.`,
       main: { label: `Claim ${won}% off`, on: () => buy(offer.open ? pick : 'routine_standard', true) },
@@ -216,28 +216,28 @@ export default function Plans() {
   return (
     <Shell active="plans"
       footer={<View style={{ width: wide ? 420 : '100%', gap: 10, alignItems: 'center' }}>
-        <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 16, color: '#111114' }}>{`✓  ${!offerOn ? 'Unlimited searches · Cancel anytime' : yearly && founding ? 'Lifetime database access' : 'Cancel anytime'}`}</Text>
+        <Text style={{ fontFamily: F.medium, fontWeight: '500', letterSpacing: -0.4, fontSize: 16, color: '#111114' }}>{`✓  ${!offerOn ? 'Unlimited searches · Cancel anytime' : yearly && founding ? 'Lifetime database access' : 'Cancel anytime'}`}</Text>
         <View style={{ width: '100%' }}><Btn label={busy ? 'Opening checkout…' : 'Continue'} disabled={busy} onPress={busy ? undefined : () => buy()} /></View>
         {textBtn('Not now', () => setStage('wheel'))}
       </View>}>
       <View style={{ alignItems: 'center', gap: 18, maxWidth: 520, alignSelf: 'center', width: '100%' }}>
         <Pressable onPress={() => router.push({ pathname: '/sign-in', params: { mode: 'signin', next: '/routine/plans' } })} accessibilityRole="button" style={{ alignSelf: 'flex-end' }} hitSlop={8}>
-          <Text style={{ fontFamily: SYS ?? F.medium, fontSize: 14, color: '#8E9298' }}>Restore</Text>
+          <Text style={{ fontFamily: F.regular, letterSpacing: -0.2, fontSize: 14, color: '#8E9298' }}>Restore</Text>
         </Pressable>
         {offerOn && !offer.loading ? (
           <View style={{ alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 18, backgroundColor: '#111114' }}>
-            <View style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, backgroundColor: '#F0A6BE' }}><Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '700', fontSize: 14, color: '#111114' }}>{`${off}% OFF`}</Text></View>
+            <View style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, backgroundColor: '#F0A6BE' }}><Text style={{ fontFamily: F.semibold, fontWeight: '600', letterSpacing: -0.6, fontSize: 14, color: '#111114' }}>{`${off}% OFF`}</Text></View>
             <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 14, color: '#fff' }}>{`Ends in ${countdown(offer.left)}`}</Text>
-              <Text style={{ fontFamily: SYS ?? F.medium, fontSize: 12, color: 'rgba(255,255,255,0.75)' }}>Then $10/month with unlimited searches.</Text>
+              <Text style={{ fontFamily: F.medium, fontWeight: '500', letterSpacing: -0.4, fontSize: 14, color: '#fff' }}>{`Ends in ${countdown(offer.left)}`}</Text>
+              <Text style={{ fontFamily: F.regular, letterSpacing: -0.2, fontSize: 12, color: 'rgba(255,255,255,0.75)' }}>Then $10/month with unlimited searches.</Text>
             </View>
           </View>
         ) : null}
         {/* Their goal first, like Cal AI's "You should lose…". */}
         {should ? (
           <View style={{ alignSelf: 'stretch', alignItems: 'center', gap: 6, paddingVertical: 14, paddingHorizontal: 16, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.75)', borderWidth: 0.5, borderColor: 'rgba(20,20,40,0.10)' }}>
-            <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 13, letterSpacing: 0.6, color: '#6C6A80', textTransform: 'uppercase' }}>You should:</Text>
-            <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 16, lineHeight: 21, color: '#111114', textAlign: 'center' }}>{should}</Text>
+            <Text style={{ fontFamily: F.medium, fontWeight: '500', fontSize: 13, letterSpacing: 0.6, color: '#6C6A80', textTransform: 'uppercase' }}>You should:</Text>
+            <Text style={{ fontFamily: F.medium, fontWeight: '500', letterSpacing: -0.4, fontSize: 16, lineHeight: 21, color: '#111114', textAlign: 'center' }}>{should}</Text>
           </View>
         ) : null}
         <View style={{ alignItems: 'center' }}>
@@ -249,20 +249,20 @@ export default function Plans() {
           <View style={{ position: 'absolute', top: 8, alignSelf: 'center', width: 70, height: 18, borderRadius: 9, backgroundColor: '#111114' }} />
           <View style={{ alignItems: 'center', gap: 6 }}>
             <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: '#111114', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#fff', fontSize: 12, fontWeight: '600' }}>✓</Text></View>
-            <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 14, lineHeight: 18, color: '#111114', textAlign: 'center' }}>Your routine plan is ready!</Text>
+            <Text style={{ fontFamily: F.medium, fontWeight: '500', letterSpacing: -0.4, fontSize: 14, lineHeight: 18, color: '#111114', textAlign: 'center' }}>Your routine plan is ready!</Text>
           </View>
           <View style={{ backgroundColor: '#F4F4F7', borderRadius: 14, padding: 8, gap: 6 }}>
-            <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 11, color: '#111114' }}>{gaps.length ? `${gaps.length} gap${gaps.length === 1 ? '' : 's'} to fix` : 'Your routine'}</Text>
+            <Text style={{ fontFamily: F.medium, fontWeight: '500', letterSpacing: -0.4, fontSize: 11, color: '#111114' }}>{gaps.length ? `${gaps.length} gap${gaps.length === 1 ? '' : 's'} to fix` : 'Your routine'}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               {(gaps.length ? gaps.slice(0, 4) : []).map(g => (
                 <View key={g.id} style={{ width: '47%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 6, padding: 6, borderRadius: 10, backgroundColor: '#fff' }}>
                   <Bubble category={g.fills[0]} size={22} />
-                  <Text numberOfLines={1} style={{ flex: 1, fontFamily: SYS ?? F.medium, fontSize: 10, color: '#111114' }}>{g.title}</Text>
+                  <Text numberOfLines={1} style={{ flex: 1, fontFamily: F.regular, letterSpacing: -0.2, fontSize: 10, color: '#111114' }}>{g.title}</Text>
                 </View>
               ))}
             </View>
             {fit ? <View style={{ gap: 4, padding: 6, borderRadius: 10, backgroundColor: '#fff' }}>
-              <Text style={{ fontFamily: SYS ?? F.medium, fontSize: 10, color: '#111114' }}>{`Routine fit  ${after}/100`}</Text>
+              <Text style={{ fontFamily: F.regular, letterSpacing: -0.2, fontSize: 10, color: '#111114' }}>{`Routine fit  ${after}/100`}</Text>
               <View style={{ height: 4, borderRadius: 2, backgroundColor: '#ECEEF2' }}><View style={{ height: 4, borderRadius: 2, width: `${after}%`, backgroundColor: '#3FA45B' }} /></View>
             </View> : null}
           </View>
