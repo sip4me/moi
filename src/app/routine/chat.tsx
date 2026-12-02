@@ -201,15 +201,18 @@ export default function Chat() {
   const goalChips = (title: string, list: typeof GOALS) => (
     <View style={{ gap: 8 }}>
       <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 12, color: '#6C6A80' }}>{title}</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{list.map(g => chip(g.label, false, () => pickGoal(g)))}</View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{list.map(g => chip(g.label, false, () => pickGoal(g)))}{last?.local !== 'routine' ? chip('Show my routine', false, showRoutine, true) : null}</View>
     </View>
   );
+  // Their routine, right in the chat. Local, so it never uses a free message.
+  const showRoutine = () => setMsgs(m => [...m, { id: id(), role: 'moi', text: '', local: 'routine' }]);
   const send = () => { const t = text.trim(); if (!t || busy) return; setText(''); ask(t, t); };
 
   // Adding a card puts it into the matching step of their routine (lip combo, hair routine…).
   const add = (c: MoiCard) => {
     const it: Item = c.source === 'moi' ? c.item : { kind: 'custom', brand: c.brand, name: c.name, category: c.category ?? 'other', tags: [] } as Item;
     setRoutine(r => placeItems(r, [it]));
+    setMsgs(m => (m[m.length - 1]?.local === 'routine' ? m : [...m, { id: id(), role: 'moi', text: '', local: 'routine' }]));
     setAdded(a => ({ ...a, [c.source === 'moi' ? itemKey(c.item) : c.url]: true }));
   };
   const host = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return 'the brand’s site'; } };
@@ -323,6 +326,37 @@ export default function Chat() {
     );
   };
 
+  // A live mini version of the Routine tab: steps in order, what's filled, and a way into the full screen.
+  const routineCard = () => {
+    const steps = allSteps(rs).filter(x => !x.step.skipped);
+    const done = steps.filter(x => x.step.item).length;
+    const where = steps[0]?.where;
+    const shown = steps.filter(x => x.where === where).slice(0, 6);
+    const rest = steps.filter(x => x.where === where).length - shown.length;
+    return (
+      <View style={{ gap: 12, padding: 16, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.92)', borderWidth: 1, borderColor: 'rgba(29,29,34,0.10)' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Text style={{ fontFamily: F.display, fontSize: 22, color: '#1D1D22' }}>{`Your ${where ? where.toLowerCase() : ''} routine`.replace('  ', ' ')}</Text>
+          <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 12, color: '#5E6272' }}>{`${done}/${steps.length}`}</Text>
+        </View>
+        <View style={{ height: 4, borderRadius: 2, backgroundColor: 'rgba(43,63,200,0.12)', overflow: 'hidden' }}><View style={{ width: `${steps.length ? (done / steps.length) * 100 : 0}%`, height: 4, backgroundColor: '#2B3FC8' }} /></View>
+        {shown.length ? shown.map(({ step }, n) => (
+          <View key={step.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <View style={{ width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: step.item ? '#1E7B45' : 'transparent', borderWidth: step.item ? 0 : 1.5, borderColor: 'rgba(29,29,34,0.25)' }}>
+              {step.item ? <Svg width={11} height={11} viewBox="0 0 24 24"><Path d="M5 12.5l4.5 4.5L19 7.5" stroke="#fff" strokeWidth={3} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg> : <Text style={{ fontSize: 10, color: '#6A6E7C' }}>{n + 1}</Text>}
+            </View>
+            <Text numberOfLines={1} style={{ flex: 1, fontFamily: SYS ?? F.medium, fontSize: 14, color: step.item ? '#1D1D22' : '#6A6E7C' }}>{step.item ? step.item.name : `Add ${step.label.toLowerCase()}`}</Text>
+          </View>
+        )) : <Text style={T}>No steps yet. Pick a goal and I’ll start one.</Text>}
+        {rest > 0 ? <Text style={{ fontFamily: SYS ?? F.medium, fontSize: 12, color: '#6A6E7C' }}>{`+${rest} more step${rest === 1 ? '' : 's'}`}</Text> : null}
+        <Pressable onPress={() => router.push('/routine/build')} accessibilityRole="button" accessibilityLabel="Open my routine"
+          style={({ hovered, pressed, focused }: any) => ({ height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? '#EDEDF1' : hovered ? '#F6F6F8' : '#FFFFFF', borderWidth: 1, borderColor: hovered ? 'rgba(17,17,20,0.35)' : 'rgba(17,17,20,0.18)', transform: [{ scale: pressed ? 0.98 : 1 }], ...ring(focused) })}>
+          <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 13, color: '#111114' }}>Open my routine</Text>
+        </Pressable>
+      </View>
+    );
+  };
+
   const last = msgs[msgs.length - 1];
   return (
     <Shell glass active="build"
@@ -362,6 +396,7 @@ export default function Chat() {
                   </Pressable>
                 ) : null}<Text style={{ fontFamily: F.regular, fontSize: 11, lineHeight: 15, color: '#6C6F7A' }}>{`${m.cards.some(x => x.source === 'moi' || (x as any).amazon) ? 'As an Amazon Associate, Moi earns from qualifying purchases. ' : ''}${m.cards.some(x => x.source === 'web') ? 'Web finds aren’t checked by Moi; the brand’s site has the current details.' : 'The store shows the current price.'}`}</Text></View> : null}
               {/* Tap answers: only on the latest message. */}
+              {m.local === 'routine' ? routineCard() : null}
               {m.local === 'photo' ? <View style={{ flexDirection: 'row' }}>{chip('Upload inspiration', false, sendPhoto, true)}</View> : null}
               {m.local === 'paywall' ? <Btn label="Unlock Moi Royal" onPress={() => router.push('/routine/plans')} /> : null}
               {m.local === 'ready' && !rs.readyAsked ? (
@@ -382,7 +417,7 @@ export default function Chat() {
                   {goalChips('Or start with a goal', GOALS)}
                 </View>
               ) : null}
-              {m === last && !busy && !m.ask && !m.local && m.id !== 'hello' && nextGoals.length ? goalChips('Keep going', nextGoals) : null}
+              {m === last && !busy && !m.ask && (!m.local || m.local === 'routine') && m.id !== 'hello' && nextGoals.length ? goalChips('Keep going', nextGoals) : null}
               {m === last && m.ask ? (
                 <View style={{ gap: 8 }}>
                   {!norm(m.text).includes(norm(m.ask.q)) ? <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 13, color: '#111114' }}>{m.ask.q}</Text> : null}
