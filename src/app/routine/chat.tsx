@@ -410,7 +410,7 @@ export default function Chat() {
         </Pressable>
         <Pressable {...fill('chrome-orb')} onPress={send} disabled={!text.trim() || busy} accessibilityRole="button" accessibilityLabel="Send" accessibilityState={{ disabled: !text.trim() || busy }}
           style={({ focused }: any) => ({ width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E6E6E6', ...ring(focused) })}>
-          <Svg width={30} height={30} viewBox="0 0 24 24"><Path d="M6 11l6-6 6 6" stroke={text.trim() && !busy ? '#959595' : '#ACACAC'} strokeWidth={3} fill="none" strokeLinecap="round" strokeLinejoin="round" /><Path d="M10.5 6.6h3L12.75 18.6a.75.75 0 0 1-1.5 0z" fill={text.trim() && !busy ? '#959595' : '#ACACAC'} /></Svg>
+          <Svg width={30} height={30} viewBox="0 0 24 24"><Path d="M12 18.5V5.5M6.5 11l5.5-5.5 5.5 5.5" stroke={text.trim() && !busy ? '#9A9A9A' : '#B2B2B2'} strokeWidth={3.2} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
         </Pressable>
       </View>
       </View></View>}>
