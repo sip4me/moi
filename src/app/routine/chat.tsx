@@ -479,7 +479,6 @@ export default function Chat() {
             <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: 34, lineHeight: 40, color: '#1D1D22', textAlign: 'center' }}>You’re out of credits. Unlock a Royal plan to continue.</Text>
             <View style={{ width: '100%', gap: 12 }}>
               <Btn label="Continue" onPress={() => { setWall(false); router.push('/routine/plans'); }} />
-              <Btn kind="secondary" label="See what I was working on" onPress={() => { setWall(false); const k = [...msgs].reverse().map(screenOf).find(x => x && x !== 'plans') ?? 'routine'; shortcutRef.current(k); }} />
             </View>
           </View>
         </View>
