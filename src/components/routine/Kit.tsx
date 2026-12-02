@@ -3,7 +3,6 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Svg, { Path } from 'react-native-svg';
 import { ActivityIndicator, Animated, Platform, Easing, Image, Linking, Modal, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, Text, TextInput, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import { useScrollCue } from '../ScrollCue';
-import { TabIcon } from '../TabIcon';
 import { GlassBackdrop } from './Glass';
 import { CelebrateLayer, useToasting } from './Celebrate';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -113,7 +112,7 @@ function Menu({ open, onClose, active }: { open: boolean; onClose: () => void; a
         <Animated.View style={[st.menuPanel, { width: wide ? 300 : '82%', transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [-40, 0] }) }] }]}>
           <Pressable onPress={() => {}} style={{ flex: 1, gap: 4 }}>
             <View style={[st.brand, { paddingBottom: 20 }]}><Image source={crownImg} style={{ width: 24, height: 24 }} /><Text style={st.brandText}>Moi Routine</Text></View>
-            {NAV.map(n => {
+            {NAV.filter(n => wide || (n.key !== 'build' && n.key !== 'shop')).map(n => { // on phones, Routine and Shop are tabs
               const on = n.key === active;
               return (
                 <Pressable key={n.key} onPress={() => { haptic('select'); onClose(); go(n.href); }} style={({ pressed, hovered }: PS) => [st.nav, on && st.navOn, n.key === 'tracker' && st.navAddon, hovered && { ...HOVER_RIM, backgroundColor: on ? '#EDEEF0' : '#E6E8EB' }, pressed && { opacity: 0.7 }]}>
@@ -183,71 +182,30 @@ export function Shell({ active, children, side, footer, step, hideNav, glass, si
   );
 }
 
-// The tracker's tab bar, brought to Moi: four tabs in a white pill and the dark + key for scans.
+// Four simple tabs: outline icons, lowercase labels, the active tab in ink. Profile and home live in the menu.
 const NO_TABS = ['/routine/plans', '/routine/checkout', '/routine/handoff', '/routine/welcome'];
 const TABS = [
-  { key: 'index', label: 'Home', href: '/routine/welcome' },
-  { key: 'products', label: 'Routine', href: '/routine/build' },
-  { key: 'chat', label: 'Ask Moi', href: '/routine/chat' },
-  { key: 'profile', label: 'Profile', href: '/routine/profile' },
+  { key: 'scan', label: 'scan', href: '/routine/scan', d: 'M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3' },
+  { key: 'routine', label: 'routine', href: '/routine/build', d: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM8 12.5l2.7 2.7L16 9.5' },
+  { key: 'shop', label: 'shop', href: '/routine/shop', d: 'M5 8h14l-1 12H6zM9 8V6.5a3 3 0 0 1 6 0V8' },
+  { key: 'moi', label: 'moi', href: '/routine/chat', d: 'M4.5 5.5h15v10h-8l-4.5 3.5v-3.5h-2.5zM9 10.5h.01M12 10.5h.01M15 10.5h.01' },
 ] as const;
-const SCANS = [
-  { id: 'hair', title: 'Scan my hair', sub: '3 photos: hairline, crown, part line', icon: 'M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z' },
-  { id: 'product', title: 'Check a product', sub: 'Scan the ingredient label', icon: 'M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 9v6M11 9v6M14 9v6M16.5 9v6' },
-  { id: 'upload', title: 'Upload a photo', sub: 'From your library', icon: 'M5 5h14v14H5zM5 15l4-4 4 4 2-2 4 4M14.5 9.5h.01' },
-] as const;
-function ChatTabIcon({ color }: { color: string }) {
-  return <Svg width={25} height={25} viewBox="0 0 24 24"><Path d="M4.5 5.5h15v10h-8l-4.5 3.5v-3.5h-2.5z" stroke={color} strokeWidth={1.9} fill="none" strokeLinejoin="round" /><Path d="M9 10.5h.01M12 10.5h.01M15 10.5h.01" stroke={color} strokeWidth={2.4} strokeLinecap="round" /></Svg>;
-}
 function RoutineTabs({ path }: { path: string }) {
-  const [sheet, setSheet] = useState(false);
-  const [ticks, setTicks] = useState<Record<string, number>>({});
   const ring = (f?: boolean) => (f ? ({ outlineStyle: 'solid', outlineWidth: 2, outlineColor: '#5F4FC4', outlineOffset: 2 } as any) : null);
-  const pick = (id: (typeof SCANS)[number]['id']) => {
-    setSheet(false);
-    if (id === 'hair') router.push('/scan');
-    if (id === 'upload') router.push({ pathname: '/scan', params: { from: 'library' } });
-    if (id === 'product') router.push('/scan-label');
-  };
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 8 }}>
-      <View accessibilityRole="tablist" style={{ flex: 1, flexDirection: 'row', backgroundColor: '#FFFFFF', borderRadius: 999, padding: 5, gap: 2, shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 6 }}>
-        {TABS.map(t => {
-          const on = path === t.href || (t.key === 'index' && path === '/routine');
-          const col = on ? '#111114' : '#8F8F8F';
-          return (
-            <Pressable key={t.key} accessibilityRole="tab" accessibilityLabel={t.label} accessibilityState={{ selected: on }}
-              onPress={() => { haptic('select'); setTicks(x => ({ ...x, [t.key]: (x[t.key] ?? 0) + 1 })); if (!on) router.navigate(t.href as any); }}
-              style={({ hovered, pressed, focused }: any) => ({ flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', gap: 2, paddingVertical: 8, borderRadius: 999, backgroundColor: on ? '#F1F1F3' : pressed ? '#EDEDF1' : hovered ? '#F6F6F8' : 'transparent', transform: [{ scale: pressed ? 0.96 : 1 }], ...ring(focused) })}>
-              {t.key === 'chat' ? <ChatTabIcon color={col} /> : <TabIcon name={t.key} color={col} active={on} tick={ticks[t.key] ?? 0} />}
-              <Text numberOfLines={1} style={{ fontFamily: F.semibold, fontSize: 10.5, color: col }}>{t.label}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
-      <Pressable onPress={() => setSheet(true)} accessibilityRole="button" accessibilityLabel="Scan" accessibilityHint="Scan your hair or a product"
-        style={({ hovered, pressed, focused }: any) => ({ width: 58, height: 58, borderRadius: 29, backgroundColor: pressed ? '#2E2E2E' : hovered ? '#26262B' : '#111114', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, transform: [{ scale: pressed ? 0.94 : 1 }], ...ring(focused) })}>
-        <Svg width={24} height={24} viewBox="0 0 24 24"><Path d="M12 5v14M5 12h14" stroke="#fff" strokeWidth={2.4} strokeLinecap="round" /></Svg>
-      </Pressable>
-      <Modal visible={sheet} transparent animationType="fade" onRequestClose={() => setSheet(false)}>
-        <Pressable onPress={() => setSheet(false)} accessibilityLabel="Close" style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)', justifyContent: 'flex-end', alignItems: 'center', padding: 12 }}>
-          <Pressable onPress={() => {}} style={{ width: '100%', maxWidth: 406, backgroundColor: '#fff', borderRadius: 28, padding: 16, gap: 10, marginBottom: 8 }}>
-            <Text style={{ fontFamily: F.semibold, fontSize: 17, color: '#111114', paddingHorizontal: 4 }}>What do you want to scan?</Text>
-            {SCANS.map(m => (
-              <Pressable key={m.id} onPress={() => pick(m.id)} accessibilityRole="button" accessibilityLabel={m.title}
-                style={({ hovered, pressed, focused }: any) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: 18, backgroundColor: pressed ? '#EDEDF1' : hovered ? '#F1F1F4' : '#F7F7F9', ...ring(focused) })}>
-                <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
-                  <Svg width={22} height={22} viewBox="0 0 24 24"><Path d={m.icon} stroke="#111114" strokeWidth={1.8} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={{ fontFamily: F.semibold, fontSize: 15, color: '#111114' }}>{m.title}</Text>
-                  <Text style={{ fontFamily: F.regular, fontSize: 12.5, color: '#5B5F6B' }}>{m.sub}</Text>
-                </View>
-              </Pressable>
-            ))}
+    <View accessibilityRole="tablist" style={{ flexDirection: 'row', paddingHorizontal: 8, paddingTop: 6, paddingBottom: 4, borderTopWidth: 1, borderTopColor: 'rgba(29,29,34,0.06)' }}>
+      {TABS.map(t => {
+        const on = path === t.href;
+        const col = on ? '#1D1D22' : '#8A8D98';
+        return (
+          <Pressable key={t.key} accessibilityRole="tab" accessibilityLabel={t.label} accessibilityState={{ selected: on }}
+            onPress={() => { haptic('select'); if (!on) router.navigate(t.href as any); }}
+            style={({ hovered, pressed, focused }: any) => ({ flex: 1, alignItems: 'center', gap: 4, paddingVertical: 8, borderRadius: 14, backgroundColor: pressed ? 'rgba(29,29,34,0.07)' : hovered && !on ? 'rgba(29,29,34,0.04)' : 'transparent', transform: [{ scale: pressed ? 0.95 : 1 }], ...ring(focused) })}>
+            <Svg width={26} height={26} viewBox="0 0 24 24"><Path d={t.d} stroke={col} strokeWidth={on ? 2 : 1.7} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
+            <Text style={{ fontFamily: on ? F.semibold : F.medium, fontSize: 12, color: col }}>{t.label}</Text>
           </Pressable>
-        </Pressable>
-      </Modal>
+        );
+      })}
     </View>
   );
 }
