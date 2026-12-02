@@ -37,6 +37,15 @@ const TYPES: { label: string; area?: Area }[] = [
   { label: 'Bath & body', area: 'body' }, { label: 'Tools & devices' }, { label: 'Wellness' },
 ];
 
+// Goals people can tap to keep the conversation going. Each tap is a message, so the free messages run out naturally.
+const GOALS: { label: string; say: string }[] = [
+  { label: 'Calm my frizz', say: 'My hair gets frizzy. Help me calm the frizz.' },
+  { label: 'Care for thinning areas', say: 'I have some thinning areas. What can I do to care for them?' },
+  { label: 'Clear scalp buildup', say: 'I get scalp buildup. How do I clear it?' },
+  { label: 'Check if a product fits me', say: 'Can you check if a product fits my hair? I can send the ingredient list or a photo of the label.' },
+  { label: 'Build my wash day', say: 'Help me build my wash day routine, step by step.' },
+];
+
 /** What Moi is weighing, in plain words, shown under "Matching routine". Built from their own answers. */
 function thinkSteps(said: string, photo: boolean): string[] {
   const r = getRoutine();
@@ -57,6 +66,8 @@ export default function Chat() {
   const wide = useWide();
   // Arriving with an inspiration from the home screen starts a fresh conversation about that look.
   const { inspo } = useLocalSearchParams<{ inspo?: string }>();
+  const { goal: goalParam } = useLocalSearchParams<{ goal?: string }>();
+  const fromGoal = GOALS.find(g => g.label === goalParam);
   const fromInspo = inspo === '1' && !session.inspoSent;
   const [msgs, setMsgs] = useState<ChatMsg[]>(fromInspo ? [] : kept);
   const [text, setText] = useState('');
@@ -141,6 +152,8 @@ export default function Chat() {
     ask('', 'Here’s my inspiration photo. Read the look and refine my picks to match it.', undefined, { uri, data });
   };
 
+  // Opened from a goal elsewhere in the app: send it as their first message.
+  useEffect(() => { if (fromGoal && !fromInspo) pickGoal(fromGoal); }, []);
   useEffect(() => {
     if (!fromInspo) return;
     session.inspoSent = true;
@@ -177,6 +190,20 @@ export default function Chat() {
     setRoutine(r => multi.reduce((acc, v) => applyAnswer(acc, q.key, v), r));
     ask(multi.join(', '), `${q.q} ${multi.join(', ')}`);
   };
+  const pickGoal = (g: { label: string; say: string }) => {
+    if (busy) return;
+    setRoutine(r => ({ ...r, welcomed: true, ...(r.areas?.length ? {} : { areas: ['hair' as Area] }) }));
+    ask(g.label, g.say);
+  };
+  // Goals they haven't asked about yet, shown under Moi's latest answer.
+  const asked = new Set(msgs.filter(m => m.role === 'user').map(m => m.text));
+  const nextGoals = GOALS.filter(g => !asked.has(g.label)).slice(0, 3);
+  const goalChips = (title: string, list: typeof GOALS) => (
+    <View style={{ gap: 8 }}>
+      <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 12, color: '#6C6A80' }}>{title}</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{list.map(g => chip(g.label, false, () => pickGoal(g)))}</View>
+    </View>
+  );
   const send = () => { const t = text.trim(); if (!t || busy) return; setText(''); ask(t, t); };
 
   // Adding a card puts it into the matching step of their routine (lip combo, hair routine…).
@@ -351,8 +378,11 @@ export default function Chat() {
                     {types.length ? chip('Start', false, startTypes, true) : null}
                   </View>
                   <Text style={{ fontFamily: SYS ?? F.medium, fontSize: 11, color: '#6C6A80' }}>Pick as many as you like</Text>
+                  <View style={{ height: 6 }} />
+                  {goalChips('Or start with a goal', GOALS)}
                 </View>
               ) : null}
+              {m === last && !busy && !m.ask && !m.local && m.id !== 'hello' && nextGoals.length ? goalChips('Keep going', nextGoals) : null}
               {m === last && m.ask ? (
                 <View style={{ gap: 8 }}>
                   {!norm(m.text).includes(norm(m.ask.q)) ? <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 13, color: '#111114' }}>{m.ask.q}</Text> : null}
