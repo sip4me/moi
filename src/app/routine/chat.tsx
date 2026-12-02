@@ -15,7 +15,13 @@ import { syncReady } from '../../lib/routine/nudges';
 import { applyAnswer, type Question } from '../../lib/routine/questions';
 import { shadeOf } from '../../lib/routine/shade';
 import { shine } from '../../lib/routine/shine';
-import { RoutineInChat } from '../../components/routine/RoutineInChat';
+import { InChat } from '../../components/routine/Kit';
+import Build from './build';
+import ScanTab from './scan';
+import Shop from './shop';
+import Gaps from './gaps';
+import Plans from './plans';
+import About from './about';
 import { F } from '../../theme';
 
 const crown = require('../../../assets/crown-pink.png');
@@ -46,6 +52,21 @@ const GOALS: { label: string; say: string }[] = [
   { label: 'Check if a product fits me', say: 'Can you check if a product fits my hair? I can send the ingredient list or a photo of the label.' },
   { label: 'Build my wash day', say: 'Help me build my wash day routine, step by step.' },
 ];
+
+// The app's screens, opened right in the conversation when someone asks for one. Opening a screen never uses a free message.
+const SCREENS: Record<string, () => React.ReactElement | null> = { routine: Build, scan: ScanTab, shop: Shop, gaps: Gaps, plans: Plans, about: About };
+function screenFor(text: string): string | null {
+  const t = text.toLowerCase().trim().replace(/[?.!]+$/, '');
+  const ask = /^(show|open|see|view|go to|take me to|bring up|pull up|let me see|can i see|where('s| is)|my)\b/.test(t) || t.split(/\s+/).length <= 3;
+  if (!ask) return null;
+  if (/\bscan\b/.test(t) && !/label|ingredient|product/.test(t)) return 'scan';
+  if (/\bgaps?\b|gap report/.test(t)) return 'gaps';
+  if (/\b(shop|shopping|bag|cart|basket)\b/.test(t)) return 'shop';
+  if (/\b(plans?|royal|pricing|subscription|upgrade)\b/.test(t)) return 'plans';
+  if (/about me|my answers|about you/.test(t)) return 'about';
+  if (/\broutines?\b/.test(t)) return 'routine';
+  return null;
+}
 
 /** What Moi is weighing, in plain words, shown under "Matching routine". Built from their own answers. */
 function thinkSteps(said: string, photo: boolean): string[] {
@@ -202,18 +223,24 @@ export default function Chat() {
   const goalChips = (title: string, list: typeof GOALS) => (
     <View style={{ gap: 8 }}>
       <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 12, color: '#6C6A80' }}>{title}</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{list.map(g => chip(g.label, false, () => pickGoal(g)))}{title === 'Keep going' && last?.local !== 'routine' ? chip('Show my routine', false, showRoutine, true) : null}</View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{list.map(g => chip(g.label, false, () => pickGoal(g)))}{title === 'Keep going' && screenOf(last ?? ({} as ChatMsg)) !== 'routine' ? chip('Show my routine', false, showRoutine, true) : null}</View>
     </View>
   );
   // Their routine, right in the chat. Local, so it never uses a free message.
-  const showRoutine = () => setMsgs(m => [...m, { id: id(), role: 'moi', text: '', local: 'routine' }]);
-  const send = () => { const t = text.trim(); if (!t || busy) return; setText(''); ask(t, t); };
+  const openScreen = (k: string) => setMsgs(m => [...m, { id: id(), role: 'moi', text: '', local: 'screen', screen: k }]);
+  const showRoutine = () => openScreen('routine');
+  const send = () => {
+    const t = text.trim(); if (!t || busy) return; setText('');
+    const k = screenFor(t);
+    if (k) { setMsgs(m => [...m, { id: id(), role: 'user', text: t }, { id: id(), role: 'moi', text: '', local: 'screen', screen: k }]); return; }
+    ask(t, t);
+  };
 
   // Adding a card puts it into the matching step of their routine (lip combo, hair routine…).
   const add = (c: MoiCard) => {
     const it: Item = c.source === 'moi' ? c.item : { kind: 'custom', brand: c.brand, name: c.name, category: c.category ?? 'other', tags: [] } as Item;
     setRoutine(r => placeItems(r, [it]));
-    setMsgs(m => (m[m.length - 1]?.local === 'routine' ? m : [...m, { id: id(), role: 'moi', text: '', local: 'routine' }]));
+    setMsgs(m => (m[m.length - 1]?.screen === 'routine' ? m : [...m, { id: id(), role: 'moi', text: '', local: 'screen', screen: 'routine' }]));
     setAdded(a => ({ ...a, [c.source === 'moi' ? itemKey(c.item) : c.url]: true }));
   };
   const host = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return 'the brand’s site'; } };
@@ -328,7 +355,11 @@ export default function Chat() {
   };
 
   // The Routine tab's editor in the chat. Only the newest one is shown, so there's never two copies of the routine.
-  const lastRoutine = [...msgs].reverse().find(x => x.local === 'routine')?.id;
+  // Older routine messages from before screens became the real thing.
+  const screenOf = (m: ChatMsg) => (m.local === 'routine' ? 'routine' : m.local === 'screen' ? m.screen : undefined);
+  // Each screen is live, so only its newest copy shows.
+  const newest: Record<string, string> = {};
+  msgs.forEach(m => { const k = screenOf(m); if (k) newest[k] = m.id; });
   const last = msgs[msgs.length - 1];
   return (
     <Shell glass active="build"
@@ -348,7 +379,7 @@ export default function Chat() {
       </View>
       </View>}>
       <ScrollView ref={scroll} onContentSizeChange={() => { if (!landed.current) { landed.current = true; toEnd(false); } }} contentContainerStyle={{ gap: 12, paddingBottom: 8 }}>
-        {msgs.filter(m => m.local !== 'routine' || m.id === lastRoutine).map(m => m.role === 'user' ? (
+        {msgs.filter(m => { const k = screenOf(m); return !k || newest[k] === m.id; }).map(m => m.role === 'user' ? (
           <View key={m.id} style={{ alignSelf: 'flex-end', maxWidth: '80%', gap: 6, padding: m.photo ? 6 : 0, paddingVertical: m.photo ? 6 : 10, paddingHorizontal: m.photo ? 6 : 14, borderRadius: 16, backgroundColor: '#EDE3D3', borderWidth: 1, borderColor: 'rgba(120,90,50,0.10)' }}>
             {m.photo ? <Image source={{ uri: m.photo }} style={{ width: 170, height: 170, borderRadius: 14 }} accessibilityLabel="Your inspiration photo" /> : null}
             {m.text ? <Text style={[T, { color: '#1D1D22' }]}>{m.text}</Text> : null}
@@ -368,7 +399,7 @@ export default function Chat() {
                   </Pressable>
                 ) : null}<Text style={{ fontFamily: F.regular, fontSize: 11, lineHeight: 15, color: '#6C6F7A' }}>{`${m.cards.some(x => x.source === 'moi' || (x as any).amazon) ? 'As an Amazon Associate, Moi earns from qualifying purchases. ' : ''}${m.cards.some(x => x.source === 'web') ? 'Web finds aren’t checked by Moi; the brand’s site has the current details.' : 'The store shows the current price.'}`}</Text></View> : null}
               {/* Tap answers: only on the latest message. */}
-              {m.local === 'routine' && m.id === lastRoutine ? <RoutineInChat /> : null}
+              {screenOf(m) && SCREENS[screenOf(m)!] ? <InChat.Provider value>{React.createElement(SCREENS[screenOf(m)!])}</InChat.Provider> : null}
               {m.local === 'photo' ? <View style={{ flexDirection: 'row' }}>{chip('Upload inspiration', false, sendPhoto, true)}</View> : null}
               {m.local === 'paywall' ? <Btn label="Unlock Moi Royal" onPress={() => router.push('/routine/plans')} /> : null}
               {m.local === 'ready' && !rs.readyAsked ? (
@@ -389,7 +420,7 @@ export default function Chat() {
                   {goalChips('Or start with a goal', GOALS)}
                 </View>
               ) : null}
-              {m === last && !busy && !m.ask && (!m.local || m.local === 'routine') && m.id !== 'hello' && nextGoals.length ? goalChips('Keep going', nextGoals) : null}
+              {m === last && !busy && !m.ask && (!m.local || !!screenOf(m)) && m.id !== 'hello' && nextGoals.length ? goalChips('Keep going', nextGoals) : null}
               {m === last && m.ask ? (
                 <View style={{ gap: 8 }}>
                   {!norm(m.text).includes(norm(m.ask.q)) ? <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 13, color: '#111114' }}>{m.ask.q}</Text> : null}

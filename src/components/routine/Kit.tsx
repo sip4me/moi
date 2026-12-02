@@ -2,6 +2,7 @@ import { router, usePathname } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Svg, { Path } from 'react-native-svg';
 import { ActivityIndicator, Animated, Platform, Easing, Image, Linking, Modal, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, Text, TextInput, useWindowDimensions, View, type ViewStyle } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useScrollCue } from '../ScrollCue';
 import { GlassBackdrop } from './Glass';
 import { CelebrateLayer, useToasting } from './Celebrate';
@@ -11,7 +12,7 @@ import { haptic } from '../../lib/haptics';
 import { ingredientsFromPhoto, itemFromPhoto, submitTyped, takeProductPhoto } from '../../lib/routine/capture';
 import { openStore } from '../../lib/routine/affiliate';
 import { KIND_COLOR, KIND_LABEL, MAX_REFRESH, retailerLinks, type Gap } from '../../lib/routine/gaps';
-import { allSteps, AREA_OF, CATEGORY_ICON, CATEGORY_LABEL, classify, DAYS, isHydrated, searchCatalogLocal, searchRemote, setRoutine, useRoutine, TOOL_KINDS, useCatalog, type Item, type RoutineState, type Step } from '../../lib/routine/model';
+import { allSteps, AREA_OF, BEAUTY_ROUTINES, CHAT_KEY, type Area, CATEGORY_ICON, CATEGORY_LABEL, classify, DAYS, isHydrated, searchCatalogLocal, searchRemote, setRoutine, useRoutine, TOOL_KINDS, useCatalog, type Item, type RoutineState, type Step } from '../../lib/routine/model';
 import { C, F } from '../../theme';
 import { fill, PALETTE, shine } from '../../lib/routine/shine';
 import { shadeOf } from '../../lib/routine/shade';
@@ -44,6 +45,13 @@ const NAV = [
   { key: 'plans', label: 'Royal plans', icon: 'crown', href: '/routine/plans' },
   { key: 'tracker', label: 'Routine tracker', icon: 'goal_target', href: 'tracker' },
 ] as const;
+
+// Beauty sections in the menu, each marked started or not started.
+const SECTIONS: { key: string; label: string; area?: Area; chat?: string }[] = [
+  { key: 'skin', label: 'Skincare', area: 'skin' }, { key: 'makeup', label: 'Makeup', area: 'makeup' }, { key: 'hair', label: 'Haircare', area: 'hair' },
+  { key: 'fragrance', label: 'Fragrance', chat: 'Fragrance' }, { key: 'body', label: 'Bath & body', area: 'body' },
+  { key: 'tools', label: 'Tools & devices', chat: 'Tools & devices' }, { key: 'wellness', label: 'Wellness', chat: 'Wellness' },
+];
 
 /** The daily tracker add-on: Moi's original app (its onboarding the first time). */
 function useGo() {
@@ -105,6 +113,32 @@ function Menu({ open, onClose, active }: { open: boolean; onClose: () => void; a
   const wide = useWide();
   const x = useRef(new Animated.Value(0)).current;
   useEffect(() => { Animated.timing(x, { toValue: open ? 1 : 0, duration: 240, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(); }, [open]);
+  const s = useRoutine();
+  // Recents: the last things they asked Moi, newest first.
+  const [recents, setRecents] = useState<string[]>([]);
+  useEffect(() => {
+    if (!open) return;
+    AsyncStorage.getItem(CHAT_KEY).then(v => { try { const ms = v ? JSON.parse(v) : []; const seen = new Set<string>(); setRecents((ms as { role: string; text: string }[]).filter(m => m.role === 'user' && m.text).map(m => m.text).reverse().filter(t => (seen.has(t) ? false : (seen.add(t), true))).slice(0, 4)); } catch { setRecents([]); } }).catch(() => {});
+  }, [open]);
+  const has = (steps?: { item?: unknown }[]) => (steps ?? []).some(z => !!z.item);
+  const working: Area[] = [];
+  if (has(s.wash) || has(s.every) || s.occasions.some(o => has(s.occ[o]))) working.push('hair');
+  for (const r of BEAUTY_ROUTINES) if (has(s.beauty?.[r.key]) && !working.includes(r.area)) working.push(r.area);
+  const openSection = (c: (typeof SECTIONS)[number]) => {
+    haptic('select'); onClose();
+    if (!c.area) { router.push({ pathname: '/routine/chat', params: { type: c.chat } } as any); return; }
+    setRoutine(r => ({ ...r, areas: [c.area!] }));
+    router.push({ pathname: '/routine/build', params: { area: c.area } });
+  };
+  const navRow = (n: (typeof NAV)[number]) => {
+    const on = n.key === active;
+    return (
+      <Pressable key={n.key} onPress={() => { haptic('select'); onClose(); go(n.href); }} style={({ pressed, hovered }: PS) => [st.nav, on && st.navOn, n.key === 'tracker' && st.navAddon, hovered && { ...HOVER_RIM, backgroundColor: on ? '#EDEEF0' : '#E6E8EB' }, pressed && { opacity: 0.7 }]}>
+        <Image source={n.icon === 'crown' ? CROWN_ART : n.icon === 'avatar' ? AVATAR_ART : icon3d(n.icon)} resizeMode="contain" style={{ width: 26, height: 26, opacity: on ? 1 : 0.75 }} />
+        <Text style={[st.navText, on && { fontFamily: F.semibold, color: C.ink }]}>{n.label}</Text>
+      </Pressable>
+    );
+  };
   if (!open) return null;
   return (
     <Modal transparent visible animationType="fade" onRequestClose={onClose}>
@@ -112,21 +146,42 @@ function Menu({ open, onClose, active }: { open: boolean; onClose: () => void; a
         <Animated.View style={[st.menuPanel, { width: wide ? 300 : '82%', transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [-40, 0] }) }] }]}>
           <Pressable onPress={() => {}} style={{ flex: 1, gap: 4 }}>
             <View style={[st.brand, { paddingBottom: 20 }]}><Image source={crownImg} style={{ width: 24, height: 24 }} /><Text style={st.brandText}>Moi Routine</Text></View>
-            {NAV.filter(n => wide || (n.key !== 'build' && n.key !== 'shop')).map(n => { // on phones, Routine and Shop are tabs
-              const on = n.key === active;
-              return (
-                <Pressable key={n.key} onPress={() => { haptic('select'); onClose(); go(n.href); }} style={({ pressed, hovered }: PS) => [st.nav, on && st.navOn, n.key === 'tracker' && st.navAddon, hovered && { ...HOVER_RIM, backgroundColor: on ? '#EDEEF0' : '#E6E8EB' }, pressed && { opacity: 0.7 }]}>
-                  <Image source={n.icon === 'crown' ? CROWN_ART : n.icon === 'avatar' ? AVATAR_ART : icon3d(n.icon)} resizeMode="contain" style={{ width: 26, height: 26, opacity: on ? 1 : 0.75 }} />
-                  <Text style={[st.navText, on && { fontFamily: F.semibold, color: C.ink }]}>{n.label}</Text>
+            <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 4, paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
+              {navRow(NAV.find(n => n.key === 'profile')!)}
+              <View style={{ height: 8 }} />
+              {navRow(NAV.find(n => n.key === 'build')!)}
+              {navRow(NAV.find(n => n.key === 'shop')!)}
+              <Text style={st.menuHead}>Beauty</Text>
+              {SECTIONS.map(c => {
+                const started = !!c.area && working.includes(c.area);
+                return (
+                  <Pressable key={c.key} onPress={() => openSection(c)} accessibilityRole="button" accessibilityLabel={`${c.label}, ${started ? 'started' : 'not started'}`}
+                    style={({ pressed, hovered }: PS) => [st.nav, { paddingVertical: 9 }, hovered && { ...HOVER_RIM, backgroundColor: '#E6E8EB' }, pressed && { opacity: 0.7 }]}>
+                    <View style={{ width: 8, height: 8, borderRadius: 4, marginHorizontal: 9, backgroundColor: started ? '#5F4FC4' : 'transparent', borderWidth: started ? 0 : 1.5, borderColor: 'rgba(17,17,20,0.25)' }} />
+                    <Text style={[st.navText, { flex: 1 }, started && { color: C.ink }]}>{c.label}</Text>
+                    <Text style={{ fontFamily: F.medium, fontSize: 11.5, color: started ? '#5F4FC4' : '#9A9CA6' }}>{started ? 'Started' : 'Not started'}</Text>
+                  </Pressable>
+                );
+              })}
+              {recents.length ? <Text style={st.menuHead}>Recents</Text> : null}
+              {recents.map((t, i) => (
+                <Pressable key={i} onPress={() => { haptic('select'); onClose(); router.push('/routine/chat'); }} accessibilityRole="button" accessibilityLabel={`Recent: ${t}`}
+                  style={({ pressed, hovered }: PS) => [st.nav, { paddingVertical: 9 }, hovered && { ...HOVER_RIM, backgroundColor: '#E6E8EB' }, pressed && { opacity: 0.7 }]}>
+                  <Text numberOfLines={1} style={[st.navText, { flex: 1, fontSize: 14 }]}>{t}</Text>
                 </Pressable>
-              );
-            })}
+              ))}
+              <View style={{ height: 1, backgroundColor: 'rgba(17,17,20,0.08)', marginVertical: 10 }} />
+              {NAV.filter(n => !['profile', 'build', 'shop'].includes(n.key)).map(navRow)}
+            </ScrollView>
           </Pressable>
         </Animated.View>
       </Pressable>
     </Modal>
   );
 }
+
+/** Set by the chat: pages rendered inside it drop their own top bar, backdrop, scroller and tabs and sit in the conversation. */
+export const InChat = React.createContext(false);
 
 export function Shell({ active, children, side, footer, step, hideNav, glass, silver }: { active?: string; children: React.ReactNode; side?: React.ReactNode; footer?: React.ReactNode; step?: string; hideNav?: boolean; glass?: boolean; silver?: boolean }) {
   const wide = useWide();
@@ -148,6 +203,16 @@ export function Shell({ active, children, side, footer, step, hideNav, glass, si
   const cue = useScrollCue(scrollRef);
   const { account } = useStore();
   useEffect(() => { if (account && !account.anonymous && !r.saved) setRoutine(x => ({ ...x, saved: true })); }, [account, r.saved]);
+  const embedded = React.useContext(InChat);
+  if (embedded) return (
+    <View style={{ gap: 22 }}>
+      {glass || silver ? children : (
+        <View {...fill('glass-panel')} style={{ borderRadius: 28, padding: 18, gap: 24, backgroundColor: 'rgba(255,255,255,0.66)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.7)' }}>{children}</View>
+      )}
+      {side ?? null}
+      {footer ? <View style={{ gap: 8 }}>{footer}</View> : null}
+    </View>
+  );
   return (
     <View style={{ flex: 1 }}>
     {/* Every Routine page stands on the welcome screen's ground; working pages put their content on one frosted glass card. */}
@@ -1077,6 +1142,7 @@ export const st = StyleSheet.create({
   menuScrim: { flex: 1, backgroundColor: 'rgba(20,20,24,0.28)' },
   menuPanel: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: '#F8F9FA', paddingHorizontal: 16, paddingTop: 28, paddingBottom: 24, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 24, shadowOffset: { width: 6, height: 0 } },
   wFooter: { paddingHorizontal: 72, paddingVertical: 16, borderTopWidth: 1, borderTopColor: '#E9ECF1', backgroundColor: PALETTE.pearl },
+  menuHead: { fontFamily: F.semibold, fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase', color: '#8A8D98', paddingHorizontal: 12, paddingTop: 16, paddingBottom: 4 },
   mFooter: { paddingHorizontal: 24, paddingTop: 12, paddingBottom: 16, backgroundColor: PALETTE.pearl, gap: 8 },
   tabbar: { flexDirection: 'row', backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: '#F0F1F3', paddingTop: 8, paddingBottom: 6 },
   tab: { flex: 1, alignItems: 'center', gap: 3 },
