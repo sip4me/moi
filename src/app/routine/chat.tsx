@@ -401,16 +401,17 @@ export default function Chat() {
       footer={<View style={{ width: '100%', alignItems: 'center' }}><View style={{ width: '100%', maxWidth: 720, gap: 6 }}>
         {free ? <Text accessibilityLiveRegion="polite" style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 12, color: free ? '#3A3C45' : '#B42318', textAlign: 'center' }}>{`${free} free message${free === 1 ? '' : 's'} left`}</Text> : null}
         {/* Composer: a wide pill with attach next to send and a round chrome send key, so it's clear photos can go in too. */}
-        <View style={{ width: '100%', flexDirection: 'row', alignItems: 'center', gap: 4, padding: 6, paddingLeft: 20, borderRadius: 999, backgroundColor: '#E7E7E7', shadowColor: '#000', shadowOpacity: 0.10, shadowRadius: 20, shadowOffset: { width: 0, height: 12 } }}>
+        <View style={{ width: '100%', flexDirection: 'row', alignItems: 'center', gap: 4, padding: 6, paddingLeft: 20, borderRadius: 999, backgroundColor: '#DEDEDE', shadowColor: '#000', shadowOpacity: 0.10, shadowRadius: 20, shadowOffset: { width: 0, height: 12 } }}>
         <TextInput value={text} onChangeText={setText} onSubmitEditing={send} placeholder={msgs.some(m => m.role === 'user') ? 'Reply to Moi…' : 'Ask Moi or attach a photo'} placeholderTextColor="#8A8DA0" accessibilityLabel="Message Moi"
           style={{ flex: 1, fontFamily: F.medium, fontSize: 15, color: '#1D1D22', paddingVertical: 10, paddingHorizontal: 4, ...({ outlineStyle: 'none' } as object) }} />
         <Pressable onPress={sendPhoto} disabled={busy} accessibilityRole="button" accessibilityLabel="Attach a photo" accessibilityHint="Add an inspiration look, a shelf or a product label" accessibilityState={{ disabled: busy }} hitSlop={6}
           style={({ hovered, pressed, focused }: any) => ({ width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? 'rgba(0,0,0,0.08)' : hovered && !busy ? 'rgba(0,0,0,0.05)' : 'transparent', opacity: busy ? 0.45 : 1, ...ring(focused) })}>
           <Svg width={26} height={30} viewBox="10 8 118 136"><Path d="M113 38V82A44.5 44.5 0 0 1 24 82V56A29.5 29.5 0 0 1 83 56V88A14 14 0 0 1 55 88V54" stroke="#BDBDBD" strokeWidth={10} fill="none" strokeLinecap="butt" strokeLinejoin="round" /></Svg>
         </Pressable>
-        <Pressable {...fill('chrome-orb')} onPress={send} disabled={!text.trim() || busy} accessibilityRole="button" accessibilityLabel="Send" accessibilityState={{ disabled: !text.trim() || busy }}
-          style={({ focused }: any) => ({ width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E6E6E6', ...ring(focused) })}>
-          <Svg width={30} height={30} viewBox="0 0 24 24"><Path d="M12 18.5V5.5M6.5 11l5.5-5.5 5.5 5.5" stroke={text.trim() && !busy ? '#9A9A9A' : '#B2B2B2'} strokeWidth={3.2} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
+        <Pressable onPress={send} disabled={!text.trim() || busy} accessibilityRole="button" accessibilityLabel="Send" accessibilityState={{ disabled: !text.trim() || busy }}
+          style={({ hovered, pressed, focused }: any) => ({ width: 58, height: 58, borderRadius: 29, opacity: !text.trim() || busy ? 0.72 : 1, transform: [{ scale: pressed ? 0.95 : hovered && text.trim() && !busy ? 1.03 : 1 }], shadowColor: '#000', shadowOpacity: pressed ? 0.12 : 0.2, shadowRadius: pressed ? 6 : 12, shadowOffset: { width: 0, height: pressed ? 3 : 7 }, ...ring(focused), ...({ transition: 'transform .14s ease, opacity .14s ease' } as object) })}>
+          {/* The chrome send button, cut from the reference. */}
+          <Image source={require('../../../assets/send-chrome.png')} style={{ width: 58, height: 58 }} accessibilityIgnoresInvertColors />
         </Pressable>
       </View>
       </View></View>}>
