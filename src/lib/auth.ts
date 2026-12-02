@@ -77,3 +77,20 @@ export async function deleteAccount(): Promise<string | null> {
   await setRemember(true);
   return null;
 }
+
+export type Provider = 'google' | 'apple';
+/** Sign up or in with Google or Apple. On the web this leaves for the provider and comes back to `next`.
+ *  A quiet anonymous account is linked (keeps the routine); if linking isn't allowed, it signs in instead. */
+export async function oauth(provider: Provider, next = '/routine/chat'): Promise<string | null> {
+  const sb = supabase();
+  if (!sb) return 'Can’t reach Moi’s servers right now.';
+  await setRemember(true);
+  const redirectTo = typeof window !== 'undefined' ? `${window.location.origin}${next}` : undefined;
+  const { data } = await sb.auth.getUser();
+  if (data.user?.is_anonymous) {
+    const { error } = await sb.auth.linkIdentity({ provider, options: { redirectTo } });
+    if (!error) return null;
+  }
+  const { error } = await sb.auth.signInWithOAuth({ provider, options: { redirectTo } });
+  return error ? error.message : null;
+}

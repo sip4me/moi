@@ -45,8 +45,9 @@ let client: SupabaseClient | null = null;
 export function supabase(): SupabaseClient | null {
   if (!url || !key) return null;
   if (Platform.OS === 'web' && typeof window === 'undefined') return null;
+  // Google and Apple sign-in come back with the session in the URL, so the web reads it from there.
   client ??= createClient(url, key, {
-    auth: { storage: sessionStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false },
+    auth: { storage: sessionStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: Platform.OS === 'web' },
   });
   return client;
 }

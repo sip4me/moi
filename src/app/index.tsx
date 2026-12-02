@@ -2,6 +2,8 @@ import { Redirect, router } from 'expo-router';
 import React, { useState } from 'react';
 import { Image, Platform, Pressable, Text, TextInput, View } from 'react-native';
 import { INK, Key, SitePage, useSiteWide, WINE } from '../components/home/Site';
+import Svg, { Path } from 'react-native-svg';
+import { oauth, type Provider } from '../lib/auth';
 import { haptic } from '../lib/haptics';
 import { isHydrated } from '../lib/routine/model';
 import { useStore } from '../state/store';
@@ -28,13 +30,40 @@ function Home() {
   const link = (label: string, href: string) => (
     <Text accessibilityRole="link" onPress={() => router.push(href as any)} style={{ color: INK, textDecorationLine: 'underline' }}>{label}</Text>
   );
+  const [useEmail, setUseEmail] = useState(false);
+  const [err, setErr] = useState('');
+  const social = async (p: Provider) => { haptic(); setErr(''); const e = await oauth(p); if (e) setErr(e.toLowerCase().includes('not enabled') ? `${p === 'google' ? 'Google' : 'Apple'} sign-in isn’t switched on yet. Use email for now.` : e); };
+  const ring = (focused?: boolean) => (focused ? ({ outlineStyle: 'solid', outlineWidth: 2, outlineColor: '#5F4FC4', outlineOffset: 3 } as object) : {});
+  const socialBtn = (p: Provider) => {
+    const dark = p === 'apple';
+    return (
+      <Pressable key={p} onPress={() => social(p)} accessibilityRole="button" accessibilityLabel={`Sign up with ${dark ? 'Apple' : 'Google'}`}
+        style={({ hovered, pressed, focused }: any) => ({ height: 58, borderRadius: 29, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: dark ? (pressed ? '#222' : hovered ? '#1A1A1A' : '#000') : (pressed ? '#EFEFEF' : hovered ? '#F7F7F7' : '#FFF'), borderWidth: dark ? 0 : 1, borderColor: 'rgba(17,17,20,0.1)', transform: [{ scale: pressed ? 0.98 : 1 }], ...ring(focused) })}>
+        <View style={{ position: 'absolute', left: 22 }}>
+          {dark
+            ? <Svg width={20} height={24} viewBox="0 0 814 1000"><Path fill="#FFF" d="M788 341c-6 4-108 62-108 190 0 148 130 200 134 202-1 3-21 72-69 142-43 62-88 124-156 124s-86-40-165-40c-77 0-104 41-166 41s-106-57-156-127C44 791 0 669 0 553 0 367 121 268 240 268c63 0 116 42 156 42 38 0 97-44 169-44 27 0 126 2 192 97zM554 167c30-35 51-84 51-133 0-7-1-14-2-20-48 2-106 32-140 73-27 31-53 80-53 130 0 8 1 15 2 18 3 1 9 2 14 2 43 0 97-29 128-70z" /></Svg>
+            : <Svg width={22} height={22} viewBox="0 0 48 48"><Path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" /><Path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" /><Path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z" /><Path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" /></Svg>}
+        </View>
+        <Text style={{ fontFamily: F.semibold, fontSize: 17, color: dark ? '#FFF' : '#111114' }}>{`Sign up with ${dark ? 'Apple' : 'Google'}`}</Text>
+      </Pressable>
+    );
+  };
   const card = (
     <View style={{ width: '100%', maxWidth: 470, alignSelf: 'center', borderRadius: 28, padding: wide ? 29 : 24, gap: 14, backgroundColor: 'rgba(255,255,255,0.62)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.9)' }}>
-      <TextInput value={email} onChangeText={setEmail} onSubmitEditing={go} placeholder="Enter your email" placeholderTextColor="#8A8DA0"
-        keyboardType="email-address" autoCapitalize="none" autoComplete="email" accessibilityLabel="Your email"
-        style={{ height: 56, borderRadius: 16, backgroundColor: '#FFFFFF', paddingHorizontal: 20, fontFamily: F.regular, fontSize: 16, color: '#111114', borderWidth: 1, borderColor: 'rgba(17,17,20,0.06)' }} />
-      <Key label="Continue with email" height={56} wide disabled={!ok} onPress={go} />
-      <Text style={{ fontFamily: F.regular, fontSize: 13, color: '#5E6272', textAlign: 'center' }}>We’ll send you a code. No password needed.</Text>
+      {useEmail ? <>
+        <TextInput value={email} onChangeText={setEmail} onSubmitEditing={go} placeholder="Enter your email" placeholderTextColor="#8A8DA0" autoFocus
+          keyboardType="email-address" autoCapitalize="none" autoComplete="email" accessibilityLabel="Your email"
+          style={{ height: 56, borderRadius: 16, backgroundColor: '#FFFFFF', paddingHorizontal: 20, fontFamily: F.regular, fontSize: 16, color: '#111114', borderWidth: 1, borderColor: 'rgba(17,17,20,0.06)' }} />
+        <Key label="Continue with email" height={56} wide disabled={!ok} onPress={go} />
+        <Text style={{ fontFamily: F.regular, fontSize: 13, color: '#5E6272', textAlign: 'center' }}>We’ll send you a code. No password needed.</Text>
+      </> : <>
+        {socialBtn('google')}
+        {socialBtn('apple')}
+      </>}
+      {err ? <Text accessibilityRole="alert" style={{ fontFamily: F.medium, fontSize: 13, color: '#B42318', textAlign: 'center' }}>{err}</Text> : null}
+      <Pressable onPress={() => { haptic('select'); setErr(''); setUseEmail(v => !v); }} accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'center' }}>
+        {({ hovered }: any) => <Text style={{ fontFamily: F.medium, fontSize: 14, color: INK, textDecorationLine: hovered ? 'underline' : 'none' }}>{useEmail ? 'Use Google or Apple' : 'Use email instead'}</Text>}
+      </Pressable>
       <Text style={{ fontFamily: F.regular, fontSize: 12, lineHeight: 18, color: '#6C6F7E', textAlign: 'center' }}>By continuing, you agree to Moi’s {link('Terms', '/terms')} and {link('Privacy Policy', '/privacy')}.</Text>
     </View>
   );
@@ -48,7 +77,7 @@ function Home() {
       <View style={{ width: '100%', maxWidth: 1440, alignSelf: 'center', paddingHorizontal: wide ? 70 : 20, marginTop: wide ? 36 : 18, flexDirection: wide ? 'row' : 'column', alignItems: 'center', justifyContent: 'space-between', gap: wide ? 40 : 24 }}>
         <View style={{ flex: wide ? 1 : undefined, maxWidth: wide ? 620 : undefined, width: '100%', alignItems: 'center' }}>
           <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: wide ? 108 : 64, lineHeight: wide ? 112 : 70, color: WINE, textAlign: 'center' }}>beauty is genius</Text>
-          <Text style={{ fontFamily: F.displayItalic, fontSize: wide ? 30 : 23, color: INK, marginTop: wide ? 18 : 8, marginBottom: wide ? 56 : 24, textAlign: 'center' }}>Yours is a routine you love.</Text>
+          <Text style={{ fontFamily: F.displayItalic, fontSize: wide ? 30 : 23, color: INK, marginTop: wide ? 18 : 8, marginBottom: wide ? 56 : 24, textAlign: 'center' }}>Make any routine.</Text>
           {card}
         </View>
         {media}
