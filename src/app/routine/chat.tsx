@@ -17,7 +17,7 @@ import { shadeOf } from '../../lib/routine/shade';
 import { shine } from '../../lib/routine/shine';
 import { InChat } from '../../components/routine/Kit';
 import Build from './build';
-import ScanTab from './scan';
+import ScanTab, { ScanHair } from './scan';
 import Shop from './shop';
 import Gaps from './gaps';
 import Plans from './plans';
@@ -54,12 +54,12 @@ const GOALS: { label: string; say: string }[] = [
 ];
 
 // The app's screens, opened right in the conversation when someone asks for one. Opening a screen never uses a free message.
-const SCREENS: Record<string, () => React.ReactElement | null> = { routine: Build, scan: ScanTab, shop: Shop, gaps: Gaps, plans: Plans, about: About };
+const SCREENS: Record<string, React.ComponentType<any>> = { routine: Build, scan: ScanTab, scanhair: ScanHair, shop: Shop, gaps: Gaps, plans: Plans, about: About };
 function screenFor(text: string): string | null {
   const t = text.toLowerCase().trim().replace(/[?.!]+$/, '');
   const ask = /^(show|open|see|view|go to|take me to|bring up|pull up|let me see|can i see|where('s| is)|my)\b/.test(t) || t.split(/\s+/).length <= 3;
   if (!ask) return null;
-  if (/\bscan\b/.test(t) && !/label|ingredient|product/.test(t)) return 'scan';
+  if (/\bscan\b/.test(t) && !/label|ingredient|product/.test(t)) return /hair|scalp/.test(t) ? 'scanhair' : 'scan';
   if (/\bgaps?\b|gap report/.test(t)) return 'gaps';
   if (/\b(shop|shopping|bag|cart|basket)\b/.test(t)) return 'shop';
   if (/\b(plans?|royal|pricing|subscription|upgrade)\b/.test(t)) return 'plans';

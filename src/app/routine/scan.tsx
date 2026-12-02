@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import React from 'react';
-import { Image, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { Image, Pressable, Text, View } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { Btn, Shell, SYS } from '../../components/routine/Kit';
 import { useAccess } from '../../lib/routine/access';
@@ -8,10 +8,44 @@ import { F } from '../../theme';
 
 const photo = require('../../../assets/scan-hair.webp');
 
-/** The scan tab: one hero card and one action. Scanning is part of Royal, so free accounts go to the plans first. */
-export default function ScanTab() {
+const CHOICES = [
+  { id: 'hair', title: 'Scan hair', sub: '3 photos: hairline, crown, part line', d: 'M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z' },
+  { id: 'product', title: 'Check a product', sub: 'Scan the ingredient label', d: 'M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 9v6M11 9v6M14 9v6M16.5 9v6' },
+  { id: 'upload', title: 'Upload a photo', sub: 'From your library', d: 'M5 5h14v14H5zM5 15l4-4 4 4 2-2 4 4M14.5 9.5h.01' },
+] as const;
+
+/** The scan tab: first what to scan; Scan hair opens one hero card with one action. Scanning is part of Royal, so free accounts go to the plans first. */
+export function ScanHair() { return <ScanTab hair />; }
+export default function ScanTab({ hair = false }: { hair?: boolean }) {
   const access = useAccess();
+  const [picked, setPicked] = useState(hair);
   const start = () => router.push(access.ok ? '/scan' : '/routine/plans');
+  const ring = (f?: boolean) => (f ? ({ outlineStyle: 'solid', outlineWidth: 2, outlineColor: '#5F4FC4', outlineOffset: 2 } as any) : null);
+  const choose = (id: (typeof CHOICES)[number]['id']) => {
+    if (id === 'hair') setPicked(true);
+    if (id === 'product') router.push('/scan-label');
+    if (id === 'upload') router.push(access.ok ? { pathname: '/scan', params: { from: 'library' } } : '/routine/plans');
+  };
+  if (!picked) return (
+    <Shell active="scan">
+      <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: 30, color: '#1D1D22' }}>What do you want to <Text style={{ fontFamily: F.displayItalic, color: '#A8576A' }}>scan?</Text></Text>
+      <View style={{ gap: 10 }}>
+        {CHOICES.map(c => (
+          <Pressable key={c.id} onPress={() => choose(c.id)} accessibilityRole="button" accessibilityLabel={c.title}
+            style={({ hovered, pressed, focused }: any) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: 18, backgroundColor: pressed ? '#EDEDF1' : hovered ? '#FFFFFF' : 'rgba(255,255,255,0.8)', borderWidth: 1, borderColor: hovered ? 'rgba(29,29,34,0.25)' : 'rgba(29,29,34,0.08)', transform: [{ scale: pressed ? 0.985 : 1 }], ...ring(focused) })}>
+            <View style={{ width: 42, height: 42, borderRadius: 12, backgroundColor: '#F3ECE1', alignItems: 'center', justifyContent: 'center' }}>
+              <Svg width={22} height={22} viewBox="0 0 24 24"><Path d={c.d} stroke="#1D1D22" strokeWidth={1.8} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 15, color: '#1D1D22' }}>{c.title}</Text>
+              <Text style={{ fontFamily: SYS ?? F.regular, fontSize: 12.5, color: '#5E6272' }}>{c.sub}</Text>
+            </View>
+            <Svg width={16} height={16} viewBox="0 0 24 24"><Path d="M9 5l7 7-7 7" stroke="#1D1D22" strokeWidth={2.2} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
+          </Pressable>
+        ))}
+      </View>
+    </Shell>
+  );
   const cx = 175, cy = 170;
   return (
     <Shell glass active="scan">
