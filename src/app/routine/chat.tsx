@@ -406,11 +406,11 @@ export default function Chat() {
           style={{ flex: 1, fontFamily: F.medium, fontSize: 15, color: '#1D1D22', paddingVertical: 10, paddingHorizontal: 4, ...({ outlineStyle: 'none' } as object) }} />
         <Pressable onPress={sendPhoto} disabled={busy} accessibilityRole="button" accessibilityLabel="Attach a photo" accessibilityHint="Add an inspiration look, a shelf or a product label" accessibilityState={{ disabled: busy }} hitSlop={6}
           style={({ hovered, pressed, focused }: any) => ({ width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? 'rgba(0,0,0,0.08)' : hovered && !busy ? 'rgba(0,0,0,0.05)' : 'transparent', opacity: busy ? 0.45 : 1, ...ring(focused) })}>
-          <Svg width={30} height={30} viewBox="0 0 24 24"><Path d="M7 8.5v7a5 5 0 0 0 10 0V7a3.5 3.5 0 0 0-7 0v8.5a1.5 1.5 0 0 0 3 0V8.5" stroke="#B4B4B4" strokeWidth={2.2} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
+          <Svg width={26} height={30} viewBox="10 8 118 136"><Path d="M113 38V82A44.5 44.5 0 0 1 24 82V56A29.5 29.5 0 0 1 83 56V88A14 14 0 0 1 55 88V54" stroke="#BDBDBD" strokeWidth={10} fill="none" strokeLinecap="butt" strokeLinejoin="round" /></Svg>
         </Pressable>
         <Pressable {...fill('chrome-orb')} onPress={send} disabled={!text.trim() || busy} accessibilityRole="button" accessibilityLabel="Send" accessibilityState={{ disabled: !text.trim() || busy }}
           style={({ focused }: any) => ({ width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E6E6E6', ...ring(focused) })}>
-          <Svg width={24} height={24} viewBox="0 0 24 24"><Path d="M12 19V5M6 11l6-6 6 6" stroke={text.trim() && !busy ? '#8A8A8A' : '#ABABAB'} strokeWidth={3} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
+          <Svg width={30} height={30} viewBox="0 0 24 24"><Path d="M6 11l6-6 6 6" stroke={text.trim() && !busy ? '#959595' : '#ACACAC'} strokeWidth={3} fill="none" strokeLinecap="round" strokeLinejoin="round" /><Path d="M10.5 6.6h3L12.75 18.6a.75.75 0 0 1-1.5 0z" fill={text.trim() && !busy ? '#959595' : '#ACACAC'} /></Svg>
         </Pressable>
       </View>
       </View></View>}>
