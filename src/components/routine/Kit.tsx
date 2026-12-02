@@ -5,6 +5,7 @@ import { ActivityIndicator, Animated, Platform, Easing, Image, Linking, Modal, P
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useScrollCue } from '../ScrollCue';
 import { DEMO, resetDemo } from '../../lib/demo';
+import { openInChat } from '../../lib/routine/openChat';
 import { GlassBackdrop } from './Glass';
 import { CelebrateLayer, useToasting } from './Celebrate';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -48,6 +49,7 @@ const NAV = [
   { key: 'tracker', label: 'Routine tracker', icon: 'goal_target', href: 'tracker' },
 ] as const;
 
+const FOCUS_RING = { outlineStyle: 'solid', outlineWidth: 2, outlineColor: '#5F4FC4', outlineOffset: 2 } as any;
 // Beauty sections in the menu, each marked started or not started.
 const SECTIONS: { key: string; label: string; area?: Area; chat?: string }[] = [
   { key: 'skin', label: 'Skincare', area: 'skin' }, { key: 'makeup', label: 'Makeup', area: 'makeup' }, { key: 'hair', label: 'Haircare', area: 'hair' },
@@ -126,16 +128,19 @@ function Menu({ open, onClose, active }: { open: boolean; onClose: () => void; a
   const working: Area[] = [];
   if (has(s.wash) || has(s.every) || s.occasions.some(o => has(s.occ[o]))) working.push('hair');
   for (const r of BEAUTY_ROUTINES) if (has(s.beauty?.[r.key]) && !working.includes(r.area)) working.push(r.area);
+  const path = usePathname();
   const openSection = (c: (typeof SECTIONS)[number]) => {
     haptic('select'); onClose();
-    if (!c.area) { router.push({ pathname: '/routine/chat', params: { type: c.chat } } as any); return; }
+    if (!c.area) { openInChat(`ask:${c.chat}`, path); return; }
     setRoutine(r => ({ ...r, areas: [c.area!] }));
-    router.push({ pathname: '/routine/build', params: { area: c.area } });
+    openInChat('routine', path);
   };
+  // Pages open inside the chat as shortcuts; profile and the tracker keep their own screens.
+  const IN_CHAT: Record<string, string> = { build: 'routine', shop: 'shop', scan: 'scan', gaps: 'gaps', goals: 'about', plans: 'plans' };
   const navRow = (n: (typeof NAV)[number]) => {
     const on = n.key === active;
     return (
-      <Pressable key={n.key} onPress={() => { haptic('select'); onClose(); go(n.href); }} style={({ pressed, hovered }: PS) => [st.nav, on && st.navOn, n.key === 'tracker' && st.navAddon, hovered && { ...HOVER_RIM, backgroundColor: on ? '#EDEEF0' : '#E6E8EB' }, pressed && { opacity: 0.7 }]}>
+      <Pressable key={n.key} onPress={() => { haptic('select'); onClose(); if (IN_CHAT[n.key]) openInChat(IN_CHAT[n.key], path); else go(n.href); }} style={({ pressed, hovered }: PS) => [st.nav, on && st.navOn, n.key === 'tracker' && st.navAddon, hovered && { ...HOVER_RIM, backgroundColor: on ? '#EDEEF0' : '#E6E8EB' }, pressed && { opacity: 0.7 }]}>
         <Image source={n.icon === 'crown' ? CROWN_ART : n.icon === 'avatar' ? AVATAR_ART : icon3d(n.icon)} resizeMode="contain" style={{ width: 26, height: 26, opacity: on ? 1 : 0.75 }} />
         <Text style={[st.navText, on && { fontFamily: F.semibold, color: C.ink }]}>{n.label}</Text>
       </Pressable>
@@ -148,33 +153,33 @@ function Menu({ open, onClose, active }: { open: boolean; onClose: () => void; a
         <Animated.View style={[st.menuPanel, { width: wide ? 300 : '82%', transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [-40, 0] }) }] }]}>
           <Pressable onPress={() => {}} style={{ flex: 1, gap: 4 }}>
             <View style={[st.brand, { paddingBottom: 20 }]}><Image source={crownImg} style={{ width: 24, height: 24 }} /><Text style={st.brandText}>Moi Routine</Text></View>
-            <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 4, paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
-              {navRow(NAV.find(n => n.key === 'profile')!)}
-              <View style={{ height: 8 }} />
-              {navRow(NAV.find(n => n.key === 'build')!)}
-              {navRow(NAV.find(n => n.key === 'shop')!)}
-              {navRow(NAV.find(n => n.key === 'scan')!)}
+            <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
+              <View style={st.menuGroup}>{navRow(NAV.find(n => n.key === 'profile')!)}</View>
+              <Text style={st.menuHead}>Explore</Text>
+              <View style={st.menuGroup}>{(['build', 'shop', 'scan'] as const).map(k => navRow(NAV.find(n => n.key === k)!))}</View>
               <Text style={st.menuHead}>Beauty</Text>
+              <View style={st.menuGroup}>
               {SECTIONS.map(c => {
                 const started = !!c.area && working.includes(c.area);
                 return (
                   <Pressable key={c.key} onPress={() => openSection(c)} accessibilityRole="button" accessibilityLabel={`${c.label}, ${started ? 'started' : 'not started'}`}
-                    style={({ pressed, hovered }: PS) => [st.nav, { paddingVertical: 9 }, hovered && { ...HOVER_RIM, backgroundColor: '#E6E8EB' }, pressed && { opacity: 0.7 }]}>
+                    style={({ pressed, hovered, focused }: any) => [st.nav, { paddingVertical: 9 }, hovered && { ...HOVER_RIM, backgroundColor: '#E6E8EB' }, pressed && { opacity: 0.7 }, focused && FOCUS_RING]}>
                     <View style={{ width: 8, height: 8, borderRadius: 4, marginHorizontal: 9, backgroundColor: started ? '#5F4FC4' : 'transparent', borderWidth: started ? 0 : 1.5, borderColor: 'rgba(17,17,20,0.25)' }} />
                     <Text style={[st.navText, { flex: 1 }, started && { color: C.ink }]}>{c.label}</Text>
                     <Text style={{ fontFamily: F.medium, fontSize: 11.5, color: started ? '#5F4FC4' : '#9A9CA6' }}>{started ? 'Started' : 'Not started'}</Text>
                   </Pressable>
                 );
               })}
+              </View>
               {recents.length ? <Text style={st.menuHead}>Recents</Text> : null}
-              {recents.map((t, i) => (
-                <Pressable key={i} onPress={() => { haptic('select'); onClose(); router.push('/routine/chat'); }} accessibilityRole="button" accessibilityLabel={`Recent: ${t}`}
-                  style={({ pressed, hovered }: PS) => [st.nav, { paddingVertical: 9 }, hovered && { ...HOVER_RIM, backgroundColor: '#E6E8EB' }, pressed && { opacity: 0.7 }]}>
+              {recents.length ? <View style={st.menuGroup}>{recents.map((t, i) => (
+                <Pressable key={i} onPress={() => { haptic('select'); onClose(); router.navigate('/routine/chat'); }} accessibilityRole="button" accessibilityLabel={`Recent: ${t}`}
+                  style={({ pressed, hovered, focused }: any) => [st.nav, { paddingVertical: 9 }, hovered && { ...HOVER_RIM, backgroundColor: '#E6E8EB' }, pressed && { opacity: 0.7 }, focused && FOCUS_RING]}>
                   <Text numberOfLines={1} style={[st.navText, { flex: 1, fontSize: 14 }]}>{t}</Text>
                 </Pressable>
-              ))}
-              <View style={{ height: 1, backgroundColor: 'rgba(17,17,20,0.08)', marginVertical: 10 }} />
-              {NAV.filter(n => !['profile', 'build', 'shop', 'scan'].includes(n.key)).map(navRow)}
+              ))}</View> : null}
+              <Text style={st.menuHead}>More</Text>
+              <View style={st.menuGroup}>{NAV.filter(n => ['gaps', 'goals', 'plans', 'tracker'].includes(n.key)).map(navRow)}</View>
             </ScrollView>
           </Pressable>
         </Animated.View>
@@ -1122,7 +1127,8 @@ export const st = StyleSheet.create({
   menuScrim: { flex: 1, backgroundColor: 'rgba(20,20,24,0.28)' },
   menuPanel: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: '#F8F9FA', paddingHorizontal: 16, paddingTop: 28, paddingBottom: 24, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 24, shadowOffset: { width: 6, height: 0 } },
   wFooter: { paddingHorizontal: 72, paddingVertical: 16, borderTopWidth: 1, borderTopColor: '#E9ECF1', backgroundColor: PALETTE.pearl },
-  menuHead: { fontFamily: F.semibold, fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase', color: '#8A8D98', paddingHorizontal: 12, paddingTop: 16, paddingBottom: 4 },
+  menuHead: { fontFamily: F.semibold, fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase', color: '#8A8D98', paddingHorizontal: 12, paddingTop: 22, paddingBottom: 6 },
+  menuGroup: { gap: 2, padding: 4, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.55)' },
   mFooter: { paddingHorizontal: 24, paddingTop: 12, paddingBottom: 16, backgroundColor: PALETTE.pearl, gap: 8 },
   tabbar: { flexDirection: 'row', backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: '#F0F1F3', paddingTop: 8, paddingBottom: 6 },
   tab: { flex: 1, alignItems: 'center', gap: 3 },

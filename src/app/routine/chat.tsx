@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Image, Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Image, Linking, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Btn, Bubble, Shell, SYS, useWide } from '../../components/routine/Kit';
 import { logClick, openStore, storeLinks, withUtm } from '../../lib/routine/affiliate';
@@ -16,12 +16,18 @@ import { applyAnswer, type Question } from '../../lib/routine/questions';
 import { shadeOf } from '../../lib/routine/shade';
 import { shine } from '../../lib/routine/shine';
 import { InChat } from '../../components/routine/Kit';
+import { onOpenInChat } from '../../lib/routine/openChat';
 import Build from './build';
 import ScanTab, { ScanHair } from './scan';
 import Shop from './shop';
 import Gaps from './gaps';
 import Plans from './plans';
 import About from './about';
+import Setup from './setup';
+import Routines from './routines';
+import Look from './look';
+import Checkout from './checkout';
+import Done from './done';
 import { F } from '../../theme';
 
 const crown = require('../../../assets/crown-pink.png');
@@ -54,7 +60,7 @@ const GOALS: { label: string; say: string }[] = [
 ];
 
 // The app's screens, opened right in the conversation when someone asks for one. Opening a screen never uses a free message.
-const SCREENS: Record<string, React.ComponentType<any>> = { routine: Build, scan: ScanTab, scanhair: ScanHair, shop: Shop, gaps: Gaps, plans: Plans, about: About };
+const SCREENS: Record<string, React.ComponentType<any>> = { routine: Build, scan: ScanTab, scanhair: ScanHair, shop: Shop, gaps: Gaps, plans: Plans, about: About, setup: Setup, routines: Routines, look: Look, checkout: Checkout, done: Done };
 function screenFor(text: string): string | null {
   const t = text.toLowerCase().trim().replace(/[?.!]+$/, '');
   const ask = /^(show|open|see|view|go to|take me to|bring up|pull up|let me see|can i see|where('s| is)|my)\b/.test(t) || t.split(/\s+/).length <= 3;
@@ -94,6 +100,7 @@ export default function Chat() {
   const [msgs, setMsgs] = useState<ChatMsg[]>(fromInspo ? [] : kept);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
+  const [wall, setWall] = useState(false); // out of credits: a full-page paywall over the chat
   // The thinking trace: steps appear one by one while Moi works; finished answers keep theirs, folded.
   const [thinking, setThinking] = useState<string[]>([]);
   const [shown, setShown] = useState(1);
@@ -135,7 +142,7 @@ export default function Chat() {
   // Sends the conversation so far (plus the new message) to Moi.
   const ask = async (show: string, said: string, after?: ChatMsg[], photo?: { uri: string; data: string }) => {
     // Out of free messages: the paywall again, without another round trip.
-    if (free === 0) { setMsgs(m => (m[m.length - 1]?.local === 'paywall' ? m : [...m, { id: id(), role: 'moi', text: 'You’ve used your 4 free messages. Unlock Moi Royal to keep chatting, get every pick for your look, and save your routine.', local: 'paywall' }])); return; }
+    if (free === 0) { setWall(true); setMsgs(m => (m[m.length - 1]?.local === 'paywall' ? m : [...m, { id: id(), role: 'moi', text: 'You’re out of credits. Unlock a Royal plan to continue.', local: 'paywall' }])); return; }
     const base = [...(after ?? msgs), { id: id(), role: 'user' as const, text: show, ...(photo ? { photo: photo.uri } : {}) }];
     const steps = thinkSteps(said, !!photo);
     setThinking(steps); setMsgs(base); setBusy(true); setMulti([]);
@@ -145,8 +152,8 @@ export default function Chat() {
     if (!r.ok) {
       if (r.why === 'limit' && r.paywall) {
         // Free messages used up: the paywall, right in the chat.
-        setFree(0);
-        setMsgs(m => [...m, { id: id(), role: 'moi', text: 'You’ve used your 4 free messages. Unlock Moi Royal to keep chatting, get every pick for your look, and save your routine.', local: 'paywall' }, ...(getRoutine().readyAsked || m.some(x => x.local === 'ready') ? [] : [{ ...READY, id: id() }])]);
+        setFree(0); setWall(true);
+        setMsgs(m => [...m, { id: id(), role: 'moi', text: 'You’re out of credits. Unlock a Royal plan to continue.', local: 'paywall' }, ...(getRoutine().readyAsked || m.some(x => x.local === 'ready') ? [] : [{ ...READY, id: id() }])]);
         return;
       }
       const t = r.why === 'limit' ? `You’ve used today’s ${'limit' in r ? r.limit : ''} chats. Moi resets tomorrow.` : r.why === 'off' ? 'Chat isn’t switched on yet.' : 'I couldn’t answer just now. Try again in a moment.';
@@ -229,6 +236,34 @@ export default function Chat() {
   // Their routine, right in the chat. Local, so it never uses a free message.
   const openScreen = (k: string) => setMsgs(m => [...m, { id: id(), role: 'moi', text: '', local: 'screen', screen: k }]);
   const showRoutine = () => openScreen('routine');
+  // Shortcuts from the menu: open a screen here, or ask about a type.
+  const shortcut = (k: string) => {
+    if (k.startsWith('ask:')) { const t = k.slice(4); ask(t, `I want help with my ${t.toLowerCase()} routine.`); return; }
+    if (SCREENS[k]) setMsgs(m => (screenOf(m[m.length - 1] ?? ({} as ChatMsg)) === k ? m : [...m, { id: id(), role: 'moi', text: '', local: 'screen', screen: k }]));
+  };
+  const shortcutRef = useRef(shortcut); shortcutRef.current = shortcut;
+  useEffect(() => onOpenInChat(k => shortcutRef.current(k)), []);
+  // While the chat is open, links between Moi's pages (from the menu or from a page shown here) open in the chat too.
+  useEffect(() => {
+    const ROUTE: Record<string, string> = { '/routine/build': 'routine', '/routine/shop': 'shop', '/routine/gaps': 'gaps', '/routine/about': 'about', '/routine/plans': 'plans', '/routine/scan': 'scan', '/routine/setup': 'setup', '/routine/routines': 'routines', '/routine/look': 'look', '/routine/checkout': 'checkout', '/routine/done': 'done' };
+    const r: any = router;
+    const orig = { push: r.push, replace: r.replace, navigate: r.navigate };
+    const wrap = (fn: any) => (to: any, ...rest: any[]) => {
+      const pathname = typeof to === 'string' ? to.split('?')[0] : to?.pathname;
+      const k = pathname && ROUTE[pathname];
+      if (k && typeof window !== 'undefined' && window.location.pathname === '/routine/chat') {
+        const area = typeof to === 'object' ? to?.params?.area : undefined;
+        if (area) setRoutine(x => ({ ...x, areas: [area] }));
+        shortcutRef.current(k);
+        return;
+      }
+      return fn.call(router, to, ...rest);
+    };
+    r.push = wrap(orig.push); r.replace = wrap(orig.replace); r.navigate = wrap(orig.navigate);
+    return () => { r.push = orig.push; r.replace = orig.replace; r.navigate = orig.navigate; };
+  }, []);
+  const { open: openParam } = useLocalSearchParams<{ open?: string }>();
+  useEffect(() => { if (openParam && !fromInspo) setTimeout(() => shortcutRef.current(openParam), 0); }, [openParam]);
   const send = () => {
     const t = text.trim(); if (!t || busy) return; setText('');
     const k = screenFor(t);
@@ -363,8 +398,8 @@ export default function Chat() {
   const last = msgs[msgs.length - 1];
   return (
     <Shell glass active="build"
-      footer={<View style={{ width: wide ? 560 : '100%', gap: 6 }}>
-        {free != null ? <Text accessibilityLiveRegion="polite" style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 12, color: free ? '#3A3C45' : '#B42318', textAlign: 'center' }}>{free ? `${free} free message${free === 1 ? '' : 's'} left` : 'Free messages used. Unlock Royal to keep chatting.'}</Text> : null}
+      footer={<View style={{ width: '100%', alignItems: 'center' }}><View style={{ width: '100%', maxWidth: 720, gap: 6 }}>
+        {free ? <Text accessibilityLiveRegion="polite" style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 12, color: free ? '#3A3C45' : '#B42318', textAlign: 'center' }}>{`${free} free message${free === 1 ? '' : 's'} left`}</Text> : null}
         <View style={{ width: '100%', flexDirection: 'row', alignItems: 'center', gap: 10, padding: 8, paddingLeft: 16, borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.88)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.9)' }}>
         <Pressable onPress={sendPhoto} disabled={busy} accessibilityRole="button" accessibilityLabel="Send an inspiration photo" accessibilityState={{ disabled: busy }} hitSlop={6}
           style={({ hovered, pressed, focused }: any) => ({ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? '#DADDE2' : hovered && !busy ? '#E6E8EB' : '#F1F3F5', opacity: busy ? 0.45 : 1, marginLeft: -6, ...ring(focused) })}>
@@ -377,8 +412,8 @@ export default function Chat() {
           <Svg width={16} height={16} viewBox="0 0 24 24"><Path d="M12 19V5M6 11l6-6 6 6" stroke="#fff" strokeWidth={2.2} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
         </Pressable>
       </View>
-      </View>}>
-      <ScrollView ref={scroll} onContentSizeChange={() => { if (!landed.current) { landed.current = true; toEnd(false); } }} contentContainerStyle={{ gap: 12, paddingBottom: 8 }}>
+      </View></View>}>
+      <ScrollView ref={scroll} onContentSizeChange={() => { if (!landed.current) { landed.current = true; toEnd(false); } }} style={{ width: '100%', maxWidth: 720, alignSelf: 'center' }} contentContainerStyle={{ gap: 12, paddingBottom: 8 }}>
         {msgs.filter(m => { const k = screenOf(m); return !k || newest[k] === m.id; }).map(m => m.role === 'user' ? (
           <View key={m.id} style={{ alignSelf: 'flex-end', maxWidth: '80%', gap: 6, padding: m.photo ? 6 : 0, paddingVertical: m.photo ? 6 : 10, paddingHorizontal: m.photo ? 6 : 14, borderRadius: 16, backgroundColor: '#EDE3D3', borderWidth: 1, borderColor: 'rgba(120,90,50,0.10)' }}>
             {m.photo ? <Image source={{ uri: m.photo }} style={{ width: 170, height: 170, borderRadius: 14 }} accessibilityLabel="Your inspiration photo" /> : null}
@@ -437,6 +472,18 @@ export default function Chat() {
         {busy ? think('live', thinking, true) : null}
 
       </ScrollView>
+      <Modal visible={wall} animationType="fade" onRequestClose={() => setWall(false)}>
+        <View style={{ flex: 1, backgroundColor: '#F3ECE1', alignItems: 'center', justifyContent: 'center', padding: 28 }}>
+          <View style={{ width: '100%', maxWidth: 420, alignItems: 'center', gap: 28 }}>
+            <Image source={crown} style={{ width: 72, height: 72 }} resizeMode="contain" accessibilityElementsHidden importantForAccessibility="no" />
+            <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: 34, lineHeight: 40, color: '#1D1D22', textAlign: 'center' }}>You’re out of credits. Unlock a Royal plan to continue.</Text>
+            <View style={{ width: '100%', gap: 12 }}>
+              <Btn label="Continue" onPress={() => { setWall(false); router.push('/routine/plans'); }} />
+              <Btn kind="secondary" label="See what I was working on" onPress={() => { setWall(false); const k = [...msgs].reverse().map(screenOf).find(x => x && x !== 'plans') ?? 'routine'; shortcutRef.current(k); }} />
+            </View>
+          </View>
+        </View>
+      </Modal>
     </Shell>
   );
 }
