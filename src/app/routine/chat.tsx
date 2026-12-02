@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Image, Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Btn, Bubble, Shell, SYS, TypingDots, useWide } from '../../components/routine/Kit';
@@ -8,7 +9,9 @@ import { takeProductPhoto } from '../../lib/routine/capture';
 import { sendChat, type ChatMsg, type MoiCard } from '../../lib/routine/chat';
 import { shrink } from '../../lib/routine/readLook';
 import { useAccess } from '../../lib/routine/access';
-import { getRoutine, itemKey, placeItems, session, setRoutine, type Area, type Item } from '../../lib/routine/model';
+import { CHAT_KEY, getRoutine, itemKey, placeItems, session, setRoutine, useRoutine, type Area, type Item } from '../../lib/routine/model';
+import { enablePush } from '../../lib/push';
+import { syncReady } from '../../lib/routine/nudges';
 import { applyAnswer, type Question } from '../../lib/routine/questions';
 import { shadeOf } from '../../lib/routine/shade';
 import { F } from '../../theme';
@@ -19,9 +22,14 @@ let uid = 0;
 const norm = (t: string) => t.toLowerCase().replace(/[’']/g, "'").replace(/[^a-z' ]/g, '').replace(/^(and|so|ok|okay) /, '').trim();
 const id = () => `m${Date.now()}_${uid++}`;
 
-// The conversation lives for the visit, so leaving and coming back keeps it.
+// The conversation is kept on this device, so leaving, refreshing or coming back days later picks it up again.
 const START: ChatMsg = { id: 'hello', role: 'moi', text: 'Hi, I’m Moi. Let’s build a routine you love. What are we working on?', local: 'area' };
 let kept: ChatMsg[] = [START];
+// Photos picked this visit are local blob links that won't open later, so only the words are kept for those.
+const storable = (ms: ChatMsg[]) => ms.slice(-60).map(m => (m.photo && m.photo.startsWith('blob:') ? { ...m, photo: undefined, text: m.text || '📷 Inspiration photo' } : m));
+AsyncStorage.getItem(CHAT_KEY).then(v => { if (v) { try { const ms = JSON.parse(v); if (Array.isArray(ms) && ms.length) kept = ms; } catch { /* start fresh */ } } }).catch(() => {});
+/** Asking when they get ready: once, after picks have shown real value. */
+const READY: Omit<ChatMsg, 'id'> = { role: 'moi', text: 'Want a little nudge when you’re getting ready? I’ll suggest a look from your shelf. Once a day at most, and never late at night.', local: 'ready' };
 // The routine types Moi specialises in. Four map onto routine areas; the rest guide the chat and web finds.
 const TYPES: { label: string; area?: Area }[] = [
   { label: 'Skincare', area: 'skin' }, { label: 'Makeup', area: 'makeup' }, { label: 'Haircare', area: 'hair' }, { label: 'Fragrance' },
@@ -40,7 +48,35 @@ export default function Chat() {
   const [multi, setMulti] = useState<string[]>([]);
   const [added, setAdded] = useState<Record<string, boolean>>({});
   const scroll = useRef<any>(null);
-  useEffect(() => { kept = msgs; setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 60); }, [msgs]);
+  const landed = useRef(false); // opening a saved chat lands on the latest message
+  // The chat sits inside the page's scroller, so on the web the page itself is scrolled to the newest message.
+  const toEnd = (animated: boolean) => {
+    scroll.current?.scrollToEnd?.({ animated });
+    let el: any = scroll.current?.getScrollableNode?.()?.parentElement;
+    while (el && !(el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY))) el = el.parentElement;
+    if (el) el.scrollTop = el.scrollHeight; // scrollTo() is ignored by this scroller in some browsers
+  };
+  useEffect(() => { kept = msgs; if (msgs.length > 1) AsyncStorage.setItem(CHAT_KEY, JSON.stringify(storable(msgs))).catch(() => {}); // a lone hello never overwrites a saved chat
+    setTimeout(() => toEnd(true), 60); }, [msgs]);
+  // Opened straight from a refresh or a link: the saved chat may still be loading, so pick it up when it lands.
+  useEffect(() => {
+    if (fromInspo || msgs.length > 1) return;
+    AsyncStorage.getItem(CHAT_KEY).then(v => { try { const ms = v ? JSON.parse(v) : null; if (Array.isArray(ms) && ms.length > 1) { landed.current = false; setMsgs(ms); } } catch { /* keep the fresh start */ } }).catch(() => {});
+  }, []);
+  const rs = useRoutine();
+  // The get-ready nudge: a time of day, then notifications (iPhone needs Moi on the Home Screen first).
+  const setReady = async (hour: number | null) => {
+    setRoutine(r => ({ ...r, readyAsked: true, readyHour: hour }));
+    if (hour == null) { setMsgs(m => [...m, { id: id(), role: 'moi', text: 'No problem. You can turn it on anytime from your profile.' }]); return; }
+    const res = await enablePush().catch(() => 'unsupported' as const);
+    syncReady(res === 'on' ? hour : null);
+    const when = hour < 12 ? 'morning' : 'evening';
+    const t = res === 'on' ? `Done. One nudge in the ${when}, with a look from your shelf.`
+      : res === 'needs-home-screen' ? 'On iPhone, nudges need Moi on your Home Screen: tap Share, then Add to Home Screen, and open Moi from there. I’ll remember your time.'
+      : res === 'denied' ? 'Notifications are off for Moi in your browser. You can allow them in your browser settings anytime.'
+      : 'This browser can’t show nudges. Open Moi on your phone to turn them on.';
+    setMsgs(m => [...m, { id: id(), role: 'moi', text: t }]);
+  };
 
   // Sends the conversation so far (plus the new message) to Moi.
   const ask = async (show: string, said: string, after?: ChatMsg[], photo?: { uri: string; data: string }) => {
@@ -55,7 +91,7 @@ export default function Chat() {
       if (r.why === 'limit' && r.paywall) {
         // Free messages used up: the paywall, right in the chat.
         setFree(0);
-        setMsgs(m => [...m, { id: id(), role: 'moi', text: 'You’ve used your 4 free messages. Unlock Moi Royal to keep chatting, get every pick for your look, and save your routine.', local: 'paywall' }]);
+        setMsgs(m => [...m, { id: id(), role: 'moi', text: 'You’ve used your 4 free messages. Unlock Moi Royal to keep chatting, get every pick for your look, and save your routine.', local: 'paywall' }, ...(getRoutine().readyAsked || m.some(x => x.local === 'ready') ? [] : [{ ...READY, id: id() }])]);
         return;
       }
       const t = r.why === 'limit' ? `You’ve used today’s ${'limit' in r ? r.limit : ''} chats. Moi resets tomorrow.` : r.why === 'off' ? 'Chat isn’t switched on yet.' : 'I couldn’t answer just now. Try again in a moment.';
@@ -67,7 +103,10 @@ export default function Chat() {
     setMsgs(m => {
       const next = [...m, { id: id(), role: 'moi' as const, text: r.text, ask: r.ask, cards: r.cards }];
       // After the first picks, invite an inspiration photo to refine them (once).
-      if (r.cards.length && (r.royal || r.left > 0) && !m.some(x => x.cards?.length) && !m.some(x => x.local === 'photo') && !photo) next.push({ id: id(), role: 'moi', text: 'Feel free to send me an inspiration picture, and I’ll refine these to match the look.', local: 'photo' });
+      const firstPicks = !m.some(x => x.cards?.length);
+      if (r.cards.length && (r.royal || r.left > 0) && firstPicks && !m.some(x => x.local === 'photo') && !photo) next.push({ id: id(), role: 'moi', text: 'Feel free to send me an inspiration picture, and I’ll refine these to match the look.', local: 'photo' });
+      // Second round of picks (or picks after their photo): they've seen what Moi does, so ask about the nudge.
+      else if (r.cards.length && !firstPicks && !getRoutine().readyAsked && !m.some(x => x.local === 'ready')) next.push({ ...READY, id: id() });
       return next;
     });
   };
@@ -127,7 +166,7 @@ export default function Chat() {
   const host = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return 'the brand’s site'; } };
 
   // Free messages left (null for Royal members or before the first answer).
-  const [free, setFree] = useState<number | null>(null);
+  const [free, setFree] = useState<number | null>(() => (msgs.some(m => m.local === 'paywall') ? 0 : null));
   // Two products at a time; "See more" opens the rest of that message's picks.
   const [more, setMore] = useState<Record<string, boolean>>({});
   const ring = (focused?: boolean) => (focused ? ({ outlineStyle: 'solid', outlineWidth: 2, outlineColor: '#5F4FC4', outlineOffset: 2 } as any) : null);
@@ -231,7 +270,7 @@ export default function Chat() {
         </Pressable>
       </View>
       </View>}>
-      <ScrollView ref={scroll} contentContainerStyle={{ gap: 12, paddingBottom: 8 }}>
+      <ScrollView ref={scroll} onContentSizeChange={() => { if (!landed.current) { landed.current = true; toEnd(false); } }} contentContainerStyle={{ gap: 12, paddingBottom: 8 }}>
         {msgs.map(m => m.role === 'user' ? (
           <View key={m.id} style={{ alignSelf: 'flex-end', maxWidth: '80%', gap: 6, padding: m.photo ? 6 : 0, paddingVertical: m.photo ? 6 : 10, paddingHorizontal: m.photo ? 6 : 14, borderRadius: 18, backgroundColor: '#111114' }}>
             {m.photo ? <Image source={{ uri: m.photo }} style={{ width: 170, height: 170, borderRadius: 14 }} accessibilityLabel="Your inspiration photo" /> : null}
@@ -254,6 +293,13 @@ export default function Chat() {
               {/* Tap answers: only on the latest message. */}
               {m.local === 'photo' ? <View style={{ flexDirection: 'row' }}>{chip('Upload inspiration', false, sendPhoto, true)}</View> : null}
               {m.local === 'paywall' ? <Btn label="Unlock Moi Royal" onPress={() => router.push('/routine/plans')} /> : null}
+              {m.local === 'ready' && !rs.readyAsked ? (
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                  {chip('Mornings', false, () => setReady(8), true)}
+                  {chip('Evenings', false, () => setReady(18), true)}
+                  {chip('Not now', false, () => setReady(null))}
+                </View>
+              ) : null}
               {m === last && m.local === 'area' ? (
                 <View style={{ gap: 8 }}>
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

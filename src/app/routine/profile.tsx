@@ -4,7 +4,9 @@ import { Image, Platform, Pressable, Switch, Text, TextInput, View } from 'react
 import Svg, { Path } from 'react-native-svg';
 import { Btn, Shell, useWide } from '../../components/routine/Kit';
 import { SectionCard } from '../../components/ui';
-import { AREA_Q, AREAS, DAYS, allSteps, hasInfo, pref, useCatalog, useRoutine } from '../../lib/routine/model';
+import { AREA_Q, AREAS, DAYS, allSteps, hasInfo, pref, setRoutine, useCatalog, useRoutine } from '../../lib/routine/model';
+import { enablePush } from '../../lib/push';
+import { syncReady } from '../../lib/routine/nudges';
 import { useAccess } from '../../lib/routine/access';
 import { analyze } from '../../lib/routine/gaps';
 import { myPage, pageUrl, savePage, shareLink, shareText, stepCount, snapshot, type Page } from '../../lib/routine/social';
@@ -157,6 +159,12 @@ export default function RoutineProfile() {
           : <View style={{ paddingVertical: 14 }}><Text style={{ fontFamily: F.regular, fontSize: 14, lineHeight: 20, color: C.gray }}>Create your account to get a link that shows off your routine.</Text></View>}
       </SectionCard>
 
+      {signedIn ? (
+        <SectionCard label="NUDGES" style={card}>
+          <ReadyPicker hour={s.readyHour ?? null} />
+        </SectionCard>
+      ) : null}
+
       <SectionCard label="ACCOUNT" style={card}>
         <View>
           {signedIn ? <Row first k="Signed in as" v={who} /> : null}
@@ -164,5 +172,38 @@ export default function RoutineProfile() {
         </View>
       </SectionCard>
     </Shell>
+  );
+}
+
+/** The get-ready nudge: mornings, evenings or off. Turning it on asks for notifications if needed. */
+function ReadyPicker({ hour }: { hour: number | null }) {
+  const [note, setNote] = React.useState('');
+  const cur = hour == null ? 'off' : hour < 12 ? 'am' : 'pm';
+  const pick = async (v: 'am' | 'pm' | 'off') => {
+    const h = v === 'off' ? null : v === 'am' ? 8 : 18;
+    setRoutine(r => ({ ...r, readyAsked: true, readyHour: h }));
+    if (h == null) { syncReady(null); setNote(''); return; }
+    const res = await enablePush().catch(() => 'unsupported' as const);
+    syncReady(res === 'on' ? h : null);
+    setNote(res === 'on' ? '' : res === 'needs-home-screen' ? 'On iPhone, add Moi to your Home Screen first (Share, then Add to Home Screen).' : res === 'denied' ? 'Notifications are blocked for Moi. Allow them in your browser settings.' : 'This browser can’t show nudges. Try Moi on your phone.');
+  };
+  const opt = (v: 'am' | 'pm' | 'off', label: string) => {
+    const on = cur === v;
+    return (
+      <Pressable key={v} onPress={() => pick(v)} accessibilityRole="radio" accessibilityState={{ checked: on }}
+        style={({ hovered, pressed, focused }: any) => ({ flex: 1, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? (hovered ? '#2A2A30' : '#111114') : pressed ? '#E3E3E8' : hovered ? '#EEEEF2' : '#F6F6F8', borderWidth: 1, borderColor: on ? '#111114' : 'rgba(17,17,20,0.14)', transform: [{ scale: pressed ? 0.98 : 1 }], ...(focused ? { outlineStyle: 'solid', outlineWidth: 2, outlineColor: '#5F4FC4', outlineOffset: 2 } : {}) } as any)}>
+        <Text style={{ fontFamily: F.semibold, fontSize: 13, color: on ? '#fff' : C.ink }}>{label}</Text>
+      </Pressable>
+    );
+  };
+  return (
+    <View style={{ paddingVertical: 14, gap: 10 }}>
+      <View style={{ gap: 2 }}>
+        <Text style={{ fontFamily: F.semibold, fontSize: 15, color: C.ink }}>Getting-ready nudge</Text>
+        <Text style={{ fontFamily: F.regular, fontSize: 13, lineHeight: 18, color: C.gray }}>A look from your shelf when you usually get ready. Once a day at most.</Text>
+      </View>
+      <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 8 }}>{opt('am', 'Mornings')}{opt('pm', 'Evenings')}{opt('off', 'Off')}</View>
+      {note ? <Text accessibilityRole="alert" style={{ fontFamily: F.medium, fontSize: 12, lineHeight: 17, color: '#8A3A50' }}>{note}</Text> : null}
+    </View>
   );
 }

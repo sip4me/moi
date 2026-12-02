@@ -1,13 +1,15 @@
 import { router } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, Platform, Pressable, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Animated, Easing, Image, Platform, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useMembers } from '../../lib/routine/access';
 import { Logo } from '../../components/ui';
 import { haptic } from '../../lib/haptics';
 import { fill } from '../../lib/routine/shine';
-import { session, setRoutine } from '../../lib/routine/model';
+import { CHAT_KEY, lookTitle, session, setRoutine, useRoutine } from '../../lib/routine/model';
+import { ownedCategories, weeklyDrops, type ScoredDrop } from '../../lib/routine/drops';
 import { lookFromText } from '../../lib/routine/looks';
 import { takeProductPhoto } from '../../lib/routine/capture';
 import { useStore } from '../../state/store';
@@ -95,19 +97,37 @@ export default function Welcome() {
     return () => { el.removeEventListener('dragover', over); el.removeEventListener('drop', drop); };
   }, []);
   const addPhoto = async () => { const uri = await takeProductPhoto(true); if (uri) { haptic('select'); setPhoto(uri); } };
-  const start = () => {
-    if (!look.trim() && !photo) return;
+  const start = (text = look, pic: string | null = photo) => {
+    if (!text.trim() && !pic) return;
     haptic('success');
     session.started = true;
-    const r0 = lookFromText(look);
-    session.lookPhoto = photo ?? undefined;
+    const r0 = lookFromText(text);
+    session.lookPhoto = pic ?? undefined;
     session.inspoSent = false;
-    setRoutine(r => ({ ...r, welcomed: true, started: false, lookRead: undefined, lookPicks: {}, lookText: look.trim() || undefined, areas: r0.area ? [r0.area] : [], prefs: r0.prefs, goals: r0.goals, hair: {} }));
+    // A new look starts a new hold-free conversation; the old one is replaced.
+    setRoutine(r => ({ ...r, welcomed: true, started: false, heldUntil: undefined, lookRead: undefined, lookPicks: {}, lookText: text.trim() || undefined, areas: r0.area ? [r0.area] : [], prefs: r0.prefs, goals: r0.goals, hair: {} }));
     // The inspiration opens Moi's chat, which carries the conversation from there.
     const next = '/routine/chat?inspo=1';
     if (account && !account.anonymous) router.push(next);
     else router.push({ pathname: '/sign-in', params: { mode: 'signup', next } });
   };
+  // Coming back: the look they were working on, how many picks are waiting, and how long it's held.
+  const r = useRoutine();
+  const signedIn = !!account && !account.anonymous;
+  const [chat, setChat] = useState<{ asked: number; picks: number } | null>(null);
+  useEffect(() => {
+    AsyncStorage.getItem(CHAT_KEY).then(v => {
+      try { const ms = v ? JSON.parse(v) : []; setChat({ asked: ms.filter((m: any) => m.role === 'user').length, picks: ms.reduce((n: number, m: any) => n + (m.cards?.length ?? 0), 0) }); } catch { setChat(null); }
+    }).catch(() => {});
+  }, []);
+  const title = lookTitle(r);
+  const back4 = signedIn && !!chat?.asked && !!title;
+  const daysLeft = r.heldUntil ? Math.max(1, Math.ceil((r.heldUntil - Date.now()) / 86400000)) : 0;
+  const resume = () => { haptic(); session.inspoSent = true; router.push('/routine/chat'); };
+  // This week's looks, best match to their shelf first. New ones every Monday.
+  const drops = weeklyDrops(r); // Same three for everyone this week (the nudge names them too), ordered by their shelf.
+  const ownsAny = ownedCategories(r).size > 0;
+  const openDrop = (d: ScoredDrop) => start(`${d.name}: ${d.line.toLowerCase()}`, null);
   const { width: W, height: H } = useWindowDimensions();
   const cw = Math.min(340, W - 56), ch = Math.min(540, Math.max(440, H * 0.64));
   const back = useRef(new Animated.Value(0)).current;
@@ -138,25 +158,36 @@ export default function Welcome() {
       {orb(cw * 0.46, cx - cw * 0.04, cy + ch * 0.74, 'o3', '#F4A38C', '#E06B4F', 8, -6)}
       <SafeAreaView style={{ flex: 1, zIndex: 2 }}>
         {/* Get started: straight to sign-up, then the questions. */}
-        <Pressable {...fill('chrome-key')} onPress={() => { haptic(); session.started = true; setRoutine(r => ({ ...r, welcomed: true })); if (account && !account.anonymous) router.push('/routine/about'); else router.push({ pathname: '/sign-in', params: { mode: 'signup', next: '/routine/about' } }); }}
-          accessibilityRole="button" accessibilityLabel="Get started"
+        {/* Signed in: straight to their routine. New here: sign-up, then the questions. */}
+        <Pressable {...fill('chrome-key')} onPress={() => { haptic(); session.started = true; setRoutine(r => ({ ...r, welcomed: true })); if (signedIn) router.push(r.areas?.length ? { pathname: '/routine/build', params: { area: r.areas[0] } } : '/routine/about'); else router.push({ pathname: '/sign-in', params: { mode: 'signup', next: '/routine/about' } }); }}
+          accessibilityRole="button" accessibilityLabel={signedIn ? 'My routine' : 'Get started'}
           style={{ position: 'absolute', top: 14, right: 16, zIndex: 3, height: 42, paddingHorizontal: 20, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: '#DADADA', borderWidth: 1.5, borderColor: '#161616' }}>
-          <Text style={{ fontFamily: F.semibold, fontSize: 15, color: '#111114' }}>Get started</Text>
+          <Text style={{ fontFamily: F.semibold, fontSize: 15, color: '#111114' }}>{signedIn ? 'My routine' : 'Get started'}</Text>
         </Pressable>
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-          <Animated.View {...fill('glass-card')} style={[{ width: cw, height: ch, borderRadius: 28, borderWidth: 1, borderColor: 'rgba(255,255,255,0.6)', backgroundColor: 'rgba(255,255,255,0.28)', padding: 16, justifyContent: 'space-between' }, rise(logo)]}>
-            <View />
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 64, paddingBottom: 16, gap: 14 }} showsVerticalScrollIndicator={false}>
+          <Animated.View {...fill('glass-card')} style={[{ width: cw, minHeight: back4 ? undefined : ch, borderRadius: 28, borderWidth: 1, borderColor: 'rgba(255,255,255,0.6)', backgroundColor: 'rgba(255,255,255,0.28)', padding: 16, gap: back4 ? 18 : 0, justifyContent: 'space-between' }, rise(logo)]}>
+            {back4 ? (
+              <View accessibilityRole="summary" style={{ gap: 10, padding: 14, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.9)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.95)' }}>
+                <Text style={{ fontFamily: F.semibold, fontSize: 11, letterSpacing: 0.8, color: '#9E3550' }}>WELCOME BACK</Text>
+                <Text numberOfLines={2} style={{ fontFamily: F.semibold, fontSize: 17, lineHeight: 22, color: '#111114' }}>{`Your ${title} look is still here`}</Text>
+                <Text style={{ fontFamily: F.medium, fontSize: 13, color: '#4A4F63' }}>{[chat!.picks ? `${chat!.picks} pick${chat!.picks === 1 ? '' : 's'} saved` : 'Your chat is saved', daysLeft ? `held ${daysLeft} more day${daysLeft === 1 ? '' : 's'}` : null].filter(Boolean).join(' · ')}</Text>
+                <Pressable {...fill('chrome-key')} onPress={resume} accessibilityRole="button" accessibilityLabel="Pick up where I left off"
+                  style={({ hovered, pressed, focused }: any) => ({ height: 44, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: hovered ? '#E4E4E4' : '#DADADA', borderWidth: 1.5, borderColor: '#161616', transform: [{ scale: pressed ? 0.98 : 1 }], ...(focused ? { outlineStyle: 'solid', outlineWidth: 2, outlineColor: '#5F4FC4', outlineOffset: 2 } : {}) } as any)}>
+                  <Text style={{ fontFamily: F.semibold, fontSize: 15, color: '#111114' }}>Pick up where I left off</Text>
+                </Pressable>
+              </View>
+            ) : <View />}
             <View style={{ alignItems: 'center' }}>
-              <Logo size={76} color={C.ink} />
+              <Logo size={back4 ? 54 : 76} color={C.ink} />
               <Animated.Text style={[{ fontFamily: F.display, fontSize: 24, lineHeight: 30, letterSpacing: 0.2, color: '#9E3550', marginTop: 14, transform: [{ translateY: float.interpolate({ inputRange: [0, 1], outputRange: [0, -6] }) }] }, { opacity: line }]}>beauty is genius</Animated.Text>
               <Animated.Text style={[{ fontFamily: F.medium, fontSize: 16, lineHeight: 22, color: '#2A2F45', marginTop: 6 }, { opacity: line }]}>Yours is a routine you love.</Animated.Text>
             </View>
             {/* Lovable-style prompt: describe a look or add a photo, then go. */}
             <Animated.View style={[{ gap: 10 }, rise(arrow)]}>
-              <Text style={{ fontFamily: F.medium, fontSize: 12, color: '#4A4F63', textAlign: 'center' }}>Moi does best with an inspiration look.</Text>
+              <Text style={{ fontFamily: F.medium, fontSize: 12, color: '#4A4F63', textAlign: 'center' }}>{back4 ? 'Or start a new look.' : 'Moi does best with an inspiration look.'}</Text>
               <View ref={dropRef} {...fill('glass-bar')} style={{ borderRadius: 24, borderWidth: 1, borderColor: 'rgba(255,255,255,0.75)', backgroundColor: 'rgba(255,255,255,0.72)', padding: 12, gap: 10 }}>
                 <TextInput ref={inputRef} value={look} onChangeText={setLook} placeholder="Describe a look you love, or upload inspiration" placeholderTextColor="#8A8DA0" multiline
-                  accessibilityLabel="Describe a look you love" onSubmitEditing={start} blurOnSubmit
+                  accessibilityLabel="Describe a look you love" onSubmitEditing={() => start()} blurOnSubmit
                   style={{ minHeight: 52, fontFamily: F.medium, fontSize: 16, lineHeight: 22, color: C.ink, paddingHorizontal: 4, paddingTop: 2, ...({ outlineStyle: 'none' } as object) }} />
                 {photo ? (
                   <View style={{ alignSelf: 'flex-start' }}>
@@ -174,7 +205,7 @@ export default function Welcome() {
                     <Text style={{ fontFamily: F.semibold, fontSize: 13, color: '#2A2F45' }}>{photo ? 'Change inspiration' : 'Upload inspiration'}</Text>
                   </Pressable>
                   <View style={{ flex: 1 }} />
-                  <Pressable {...fill('chrome-key')} onPress={start} accessibilityRole="button" accessibilityLabel="Build my routine from this look" disabled={!look.trim() && !photo}
+                  <Pressable {...fill('chrome-key')} onPress={() => start()} accessibilityRole="button" accessibilityLabel="Build my routine from this look" disabled={!look.trim() && !photo}
                     style={{ width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: '#DADADA', borderWidth: 1.5, borderColor: '#161616', opacity: look.trim() || photo ? 1 : 0.45 }}>
                     <Svg width={18} height={18} viewBox="0 0 24 24"><Path d="M12 19V5M6 11l6-6 6 6" stroke="#111114" strokeWidth={2.1} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
                   </Pressable>
@@ -204,7 +235,39 @@ export default function Welcome() {
               )}
             </Animated.View>
           </Animated.View>
-        </View>
+          {/* This week's looks: three, ordered by how much of each they already own. Tap one to start it with Moi. */}
+          <Animated.View style={[{ width: cw, gap: 8 }, rise(arrow)]}>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+              <Text style={{ fontFamily: F.semibold, fontSize: 14, color: '#1F2233' }}>{signedIn ? 'This week’s looks for you' : 'This week’s looks'}</Text>
+              <Text style={{ fontFamily: F.medium, fontSize: 11, color: '#3A3F55' }}>New every Monday</Text>
+            </View>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              {drops.map(d => {
+                const pct = d.own / d.total;
+                return (
+                  <Pressable key={d.id} onPress={() => openDrop(d)} accessibilityRole="button"
+                    accessibilityLabel={`${d.name}. ${signedIn ? `You own ${d.own} of ${d.total}.` : `${d.total} steps.`} Start this look`}
+                    style={({ hovered, pressed, focused }: any) => ({ flex: 1, gap: 6, padding: 10, borderRadius: 18, backgroundColor: pressed ? '#F1F1F4' : hovered ? '#FFFFFF' : 'rgba(255,255,255,0.92)', borderWidth: 1, borderColor: hovered ? 'rgba(17,17,20,0.25)' : 'rgba(255,255,255,0.9)', transform: [{ translateY: hovered && !pressed ? -2 : 0 }, { scale: pressed ? 0.97 : 1 }], ...(focused ? { outlineStyle: 'solid', outlineWidth: 2, outlineColor: '#5F4FC4', outlineOffset: 2 } : {}) } as any)}>
+                    <View style={{ flexDirection: 'row' }}>{d.colors.map((c, i) => <View key={i} style={{ width: 20, height: 20, borderRadius: 10, marginLeft: i ? -6 : 0, backgroundColor: c, borderWidth: 1.5, borderColor: '#fff' }} />)}</View>
+                    <Text numberOfLines={2} style={{ fontFamily: F.semibold, fontSize: 13, lineHeight: 16, color: '#111114', minHeight: 32 }}>{d.name}</Text>
+                    {signedIn ? (
+                      <View style={{ gap: 4 }}>
+                        <Text style={{ fontFamily: F.medium, fontSize: 11, color: pct >= 0.6 ? '#1E7B45' : '#4A4F63' }}>{`You own ${d.own} of ${d.total}`}</Text>
+                        <View style={{ height: 4, borderRadius: 2, backgroundColor: 'rgba(17,17,20,0.10)', overflow: 'hidden' }}><View style={{ width: `${Math.max(4, pct * 100)}%`, height: 4, borderRadius: 2, backgroundColor: pct >= 0.6 ? '#2E9A5C' : '#111114' }} /></View>
+                      </View>
+                    ) : <Text style={{ fontFamily: F.medium, fontSize: 11, color: '#4A4F63' }}>{`${d.total} steps`}</Text>}
+                  </Pressable>
+                );
+              })}
+            </View>
+            {signedIn && !ownsAny ? (
+              <Pressable onPress={() => { haptic('select'); router.push({ pathname: '/routine/build', params: { area: 'makeup', shelf: '1' } }); }} accessibilityRole="link" hitSlop={8}
+                style={({ hovered }: any) => ({ alignSelf: 'center', opacity: hovered ? 0.8 : 1 })}>
+                <Text style={{ fontFamily: F.semibold, fontSize: 12, color: '#1F2233', textDecorationLine: 'underline' }}>Snap your shelf to see what you already own</Text>
+              </Pressable>
+            ) : null}
+          </Animated.View>
+        </ScrollView>
         {/* The live count, as a long quiet bar at the bottom. Hidden until it's a number worth showing. */}
         {members != null && members >= 10 ? (
           <View {...fill('glass-bar')} style={{ alignSelf: 'center', width: Math.min(360, W - 40), flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 8, paddingHorizontal: 14, marginBottom: 10, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.55)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.7)' }}>

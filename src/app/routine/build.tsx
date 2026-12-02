@@ -30,7 +30,7 @@ export default function Build() {
   const wide = useWide();
   const [tab, setTab] = useState('Wash day');
   const areas = s.areas ?? ['hair'];
-  const param = useLocalSearchParams<{ area?: string }>().area;
+  const { area: param, shelf: openShelf } = useLocalSearchParams<{ area?: string; shelf?: string }>();
   const [areaTab, setAreaTab] = useState<string>(param ?? areas[0] ?? 'hair');
   useEffect(() => { if (param) setAreaTab(param); }, [param]);
   const area = areas.includes(areaTab as any) ? areaTab : areas[0] ?? 'hair';
@@ -38,7 +38,7 @@ export default function Build() {
   const [btab, setBtab] = useState<Record<string, string>>({});
   const [editDays, setEditDays] = useState(false);
   const [warn, setWarn] = useState(false);
-  const [shelf, setShelf] = useState(false);
+  const [shelf, setShelf] = useState(openShelf === '1'); // from home: "Snap your shelf to see what you already own"
   const [open, setOpen] = useState<{ w: Where; id: string } | null>(null);
   const { score, gaps } = useMemo(() => analyze(s, cat), [s, cat]);
   // Rewards: every fit gain shows as "+N fit"; crossing 70 and 85 gets a bigger moment.

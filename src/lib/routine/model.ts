@@ -66,6 +66,12 @@ export type RoutineState = {
   testUnlock?: string;
   /** True once the person has saved (made an account or has a plan). Until then nothing survives a refresh. */
   saved?: boolean;
+  /** Left the paywall without paying: Moi holds their routine and picks until this time (ms), then starts fresh. */
+  heldUntil?: number;
+  /** Usual get-ready hour (0-23) for the gentle daily nudge, or null if they said not now. */
+  readyHour?: number | null;
+  /** Moi has asked when they get ready (asked once). */
+  readyAsked?: boolean;
   /** Which routines the person wants: hair, skin, makeup, body. */
   areas: Area[];
   /** Answers to the skin, makeup and body questions, by question key (single answers are one-item lists). */
@@ -226,6 +232,8 @@ const initial = (): RoutineState => ({ v: 2, mode: 'check', goals: [], hair: {},
 
 // ── Store (persisted) ─────────────────────────────────────────────────────────
 const KEY = 'moi-routine-v1';
+/** The Moi chat, kept on this device with the routine (see chat.tsx). */
+export const CHAT_KEY = 'moi-chat-v1';
 let state: RoutineState = initial();
 let hydrated = false;
 const subs = new Set<() => void>();
@@ -233,7 +241,10 @@ const emit = () => subs.forEach(f => f());
 let saveT: ReturnType<typeof setTimeout> | null = null;
 AsyncStorage.getItem(KEY).then(v => { if (v) { try { const raw0 = JSON.parse(v);
       // Not saved yet: leaving or refreshing starts fresh. Only the 'seen it' flags carry over.
-      const raw = raw0.saved || raw0.testUnlock ? raw0 : { v: 2, welcomed: raw0.welcomed, menuSeen: raw0.menuSeen }; const saved = { ...initial(), ...raw }; const clean = (st: Step[] = []) => st.map(x => ({ ...x, when: undefined, label: x.label === 'Cleanse' ? 'Shampoo' : x.label }));
+      // A held routine (left the paywall) is kept for 7 days, then starts fresh. Nothing else expires.
+      const expired = !raw0.testUnlock && raw0.heldUntil && Date.now() > raw0.heldUntil;
+      if (expired) { AsyncStorage.removeItem(CHAT_KEY).catch(() => {}); }
+      const raw = (raw0.saved || raw0.testUnlock) && !expired ? raw0 : { v: 2, welcomed: raw0.welcomed, menuSeen: raw0.menuSeen, readyAsked: raw0.readyAsked, readyHour: raw0.readyHour }; const saved = { ...initial(), ...raw }; const clean = (st: Step[] = []) => st.map(x => ({ ...x, when: undefined, label: x.label === 'Cleanse' ? 'Shampoo' : x.label }));
       // Before v2, "Build me a new one" pre-filled steps with products nobody logged: clear those so
       // checkmarks only ever mean "I added this".
       const autoFilled = !raw.v && !!raw.built;
@@ -245,9 +256,11 @@ export function setRoutine(fn: (s: RoutineState) => RoutineState) {
   emit();
   if (saveT) clearTimeout(saveT);
   // Unsaved work stays in memory only; just the 'seen it' flags are written.
-  saveT = setTimeout(() => { AsyncStorage.setItem(KEY, JSON.stringify(state.saved || state.testUnlock ? state : { v: 2, welcomed: state.welcomed, menuSeen: state.menuSeen })).catch(() => {}); }, 250);
+  saveT = setTimeout(() => { AsyncStorage.setItem(KEY, JSON.stringify(state.saved || state.testUnlock ? state : { v: 2, welcomed: state.welcomed, menuSeen: state.menuSeen, readyAsked: state.readyAsked, readyHour: state.readyHour })).catch(() => {}); }, 250);
 }
 export const resetRoutine = () => setRoutine(() => initial());
+/** The look they're working on, in a few words: what Moi read from their photo, or what they typed. */
+export const lookTitle = (s: RoutineState) => (s.lookRead?.name || s.lookText || '').trim().replace(/\s+/g, ' ').slice(0, 60);
 /** The routine right now (outside React), e.g. just after an answer was saved. */
 export const getRoutine = () => state;
 export function useRoutine() {

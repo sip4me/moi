@@ -11,7 +11,8 @@ import { checkoutRoutine, countdown, FOUNDING_CAP, refreshAccess, ROUTINE_PLANS,
 import { useWheel, Wheel, WheelNote } from '../../components/routine/Wheel';
 import { analyze, gapArea, picksFor } from '../../lib/routine/gaps';
 import { shouldLine } from '../../lib/routine/looks';
-import { hasInfo, resetRoutine, setRoutine, useCatalog, useRoutine } from '../../lib/routine/model';
+import { hasInfo, lookTitle, setRoutine, useCatalog, useRoutine } from '../../lib/routine/model';
+import { syncHeld } from '../../lib/routine/nudges';
 import { fill } from '../../lib/routine/shine';
 import { useStore } from '../../state/store';
 import { LINKS } from '../../config';
@@ -77,7 +78,16 @@ export default function Plans() {
     try { const r = await spinOffer(); if (r.again) { setWon(r.percent); setStage('won'); return; } wheel.spinTo(r.percent, () => { setWon(r.percent); setStage('won'); haptic('success'); }); }
     catch { setErr('The wheel couldn’t spin. Check your connection and try again.'); }
   };
-  const leave = () => { resetRoutine(); setRoutine(r => ({ ...r, welcomed: true })); router.replace('/routine'); };
+  // Leaving keeps their work: Moi holds the routine and picks for 7 days (home shows "welcome back"), then starts fresh.
+  const HOLD_DAYS = 7;
+  const leave = () => {
+    const until = Date.now() + HOLD_DAYS * 86400000;
+    setRoutine(r => ({ ...r, welcomed: true, heldUntil: r.heldUntil && r.heldUntil > Date.now() ? r.heldUntil : until }));
+    syncHeld(until, lookTitle(s));
+    router.replace('/routine/welcome');
+  };
+  // Paid: nothing is held any more, it's theirs.
+  useEffect(() => { if (a.ok && s.heldUntil) { setRoutine(r => ({ ...r, heldUntil: undefined })); syncHeld(null); } }, [a.ok, s.heldUntil]);
 
   const H = { fontFamily: SYS ?? F.bold, fontWeight: '700' as const, fontSize: wide ? 28 : 23, lineHeight: wide ? 33 : 28, letterSpacing: -0.6, color: '#111114', textAlign: 'center' as const };
   const G = { dataSet: { grad: 'title' } } as any; // the steel-to-ink title gradient used on every page
@@ -185,9 +195,9 @@ export default function Plans() {
     });
   }
   if (stage === 'leave') return result({
-    dim: true, title: 'Leave without saving?', sub: 'The routine you were building won’t be saved. Royal keeps it, with your picks, on any device.',
-    main: { label: 'Keep my routine', on: () => setStage(won ? 'won' : '') },
-    alt: { label: 'Leave anyway', on: leave, danger: true },
+    dim: true, title: 'Leave for now?', sub: `We’ll hold your routine and picks for ${HOLD_DAYS} days. Royal keeps them for good, on any device.`,
+    main: { label: 'Keep building', on: () => setStage(won ? 'won' : '') },
+    alt: { label: 'Leave for now', on: leave },
   });
 
   // Figma "34 · Paywall": one headline, a phone showing their own plan, one button, one price line.
