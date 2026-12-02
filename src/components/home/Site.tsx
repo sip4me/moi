@@ -17,23 +17,35 @@ export const useSiteWide = () => useWindowDimensions().width >= 900;
 
 export const SITE_LINKS: { label: string; href: string }[] = [
   { label: 'How it works', href: '/#how-it-works' },
-  { label: 'Routines', href: '/routine/routines' },
-  { label: 'Pricing', href: '/pricing' },
-  { label: 'FAQ', href: '/faq' },
+  { label: 'Pricing', href: '/#pricing' },
+  { label: 'FAQ', href: '/#faq' },
 ];
 
 export const go = (href: string) => {
   haptic();
   if (href.startsWith('/#')) {
-    const el = typeof document !== 'undefined' ? document.getElementById(href.slice(2)) : null;
-    if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    // On the home page the links scroll to their section; from any other page they open the home page there.
+    const id = href.slice(2);
+    const el = typeof document !== 'undefined' ? document.getElementById(id) : null;
+    if (el && typeof window !== 'undefined' && window.location.pathname === '/') {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      try { window.history.replaceState(window.history.state, '', `#${id}`); } catch {}
+      return;
+    }
+    if (typeof window !== 'undefined') { window.location.assign(href); return; }
     router.push('/' as any);
     return;
   }
   router.push(href as any);
 };
 
-const ring = (focused?: boolean) => (focused ? ({ outlineStyle: 'solid', outlineWidth: 2, outlineColor: '#5F4FC4', outlineOffset: 2 } as object) : {});
+// Focus rings show for keyboard use only (a mouse click shouldn't leave a ring on the link).
+let keyboard = false;
+if (typeof window !== 'undefined') {
+  window.addEventListener('keydown', e => { if (e.key === 'Tab') keyboard = true; }, true);
+  window.addEventListener('pointerdown', () => { keyboard = false; }, true);
+}
+const ring = (focused?: boolean) => (focused && keyboard ? ({ outlineStyle: 'solid', outlineWidth: 2, outlineColor: '#5F4FC4', outlineOffset: 2 } as object) : {});
 
 /** The silver key: the same chrome as the chat send button. */
 export function Key({ label, onPress, height = 46, wide, disabled, chevron }: { label: string; onPress: () => void; height?: number; wide?: boolean; disabled?: boolean; chevron?: boolean }) {
@@ -76,11 +88,12 @@ export function SiteNav({ current }: { current?: string }) {
   if (wide) return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 70, paddingTop: 28, width: '100%', maxWidth: 1440, alignSelf: 'center' }}>
       {logo}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, padding: 4, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.55)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.85)' }}>
         {SITE_LINKS.map(l => <NavLink key={l.label} {...l} current={current === l.label} />)}
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <SignIn />
-        <View style={{ width: 4 }} />
-        <Key label="Get Moi" onPress={() => go('/routine/chat')} />
+        <Key label="Try Moi" onPress={() => go('/routine/chat')} />
       </View>
     </View>
   );
@@ -116,7 +129,7 @@ export function SiteNav({ current }: { current?: string }) {
               <View style={{ height: 1, backgroundColor: 'rgba(17,17,20,0.08)', marginHorizontal: 12, marginVertical: 8 }} />
               <View style={{ flexDirection: 'row', gap: 10, padding: 8 }}>
                 <SignIn big />
-                <View style={{ flex: 1 }}><Key label="Get Moi" onPress={() => { setOpen(false); go('/routine/chat'); }} wide /></View>
+                <View style={{ flex: 1 }}><Key label="Try Moi" onPress={() => { setOpen(false); go('/routine/chat'); }} wide /></View>
               </View>
             </Pressable>
           </SafeAreaView>
@@ -131,8 +144,8 @@ export function SitePage({ children, current }: { children: React.ReactNode; cur
   return (
     <View {...fill('glass-bg')} style={{ flex: 1, backgroundColor: '#E6E7E2' }}>
       <SafeAreaView style={{ flex: 1, zIndex: 2 }}>
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingBottom: 40 }} showsVerticalScrollIndicator={false}>
-          <SiteNav current={current} />
+        <View style={{ zIndex: 3, paddingBottom: 10 }}><SiteNav current={current} /></View>
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingBottom: 64 }} showsVerticalScrollIndicator={false}>
           {children}
         </ScrollView>
       </SafeAreaView>

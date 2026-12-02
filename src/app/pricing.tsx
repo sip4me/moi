@@ -52,7 +52,7 @@ function Card({ p, wide }: { p: Plan; wide: boolean }) {
   );
 }
 
-export default function Pricing() {
+export function PricingSection() {
   const wide = useSiteWide();
   const offer = useOffer();
   const f = useFounding();
@@ -69,8 +69,8 @@ export default function Pricing() {
       perks: ['Half the monthly price', ...(founding ? ['Product database access for life (first 1,000 members)'] : []), 'Your routines on any device'] },
   ];
   return (
-    <SitePage current="Pricing">
-      <View style={{ alignItems: 'center', width: '100%', paddingHorizontal: wide ? 70 : 16, marginTop: wide ? 56 : 28 }}>
+    <>
+      <View nativeID="pricing" style={{ alignItems: 'center', width: '100%', paddingHorizontal: wide ? 70 : 16, paddingTop: wide ? 56 : 28 }}>
         <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: wide ? 88 : 54, lineHeight: wide ? 96 : 60, color: WINE, textAlign: 'center', width: '100%' }}>Pick your plan</Text>
         <Text style={{ fontFamily: F.displayItalic, fontSize: wide ? 26 : 21, color: INK, textAlign: 'center', marginTop: 8, width: '100%' }}>Start free. Go Royal later.</Text>
         <View style={{ flexDirection: wide ? 'row' : 'column', gap: wide ? 24 : 16, marginTop: wide ? 56 : 32, width: '100%', maxWidth: 1250, justifyContent: 'center', alignItems: wide ? 'stretch' : 'stretch' }}>
@@ -78,6 +78,10 @@ export default function Pricing() {
         </View>
         <Text style={{ fontFamily: F.regular, fontSize: 13, color: '#5E6272', marginTop: 28, textAlign: 'center' }}>Payments are handled by Stripe. Cancel anytime from your profile.</Text>
       </View>
-    </SitePage>
+    </>
   );
+}
+
+export default function Pricing() {
+  return <SitePage current="Pricing"><PricingSection /></SitePage>;
 }

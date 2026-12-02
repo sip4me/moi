@@ -1,7 +1,9 @@
 import { Redirect, router } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Image, Platform, Pressable, Text, TextInput, View } from 'react-native';
 import { INK, Key, SitePage, useSiteWide, WINE } from '../components/home/Site';
+import { FaqSection } from '../components/home/FaqSection';
+import { PricingSection } from './pricing';
 import Svg, { Path } from 'react-native-svg';
 import { oauth, type Provider } from '../lib/auth';
 import { haptic } from '../lib/haptics';
@@ -10,6 +12,8 @@ import { useStore } from '../state/store';
 import { F } from '../theme';
 
 const shelf = require('../../assets/home-cherub-shelf.webp');
+// Google and Apple sign-up show once they're switched on in Supabase (EXPO_PUBLIC_SOCIAL=1).
+const SOCIAL = process.env.EXPO_PUBLIC_SOCIAL === '1';
 
 const STEPS = [
   { n: '1', title: 'Tell Moi your goals', line: 'Hair, skin or makeup. Say what you want, or show a look you love.' },
@@ -21,6 +25,11 @@ const STEPS = [
 function Home() {
   const wide = useSiteWide();
   const [email, setEmail] = useState('');
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const id = window.location.hash.slice(1);
+    if (id) setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 350);
+  }, []);
   const ok = /^\S+@\S+\.\S+$/.test(email.trim());
   const go = () => {
     if (!ok) return;
@@ -30,7 +39,7 @@ function Home() {
   const link = (label: string, href: string) => (
     <Text accessibilityRole="link" onPress={() => router.push(href as any)} style={{ color: INK, textDecorationLine: 'underline' }}>{label}</Text>
   );
-  const [useEmail, setUseEmail] = useState(false);
+  const [useEmail, setUseEmail] = useState(!SOCIAL);
   const [err, setErr] = useState('');
   const social = async (p: Provider) => { haptic(); setErr(''); const e = await oauth(p); if (e) setErr(e.toLowerCase().includes('not enabled') ? `${p === 'google' ? 'Google' : 'Apple'} sign-in isn’t switched on yet. Use email for now.` : e); };
   const ring = (focused?: boolean) => (focused ? ({ outlineStyle: 'solid', outlineWidth: 2, outlineColor: '#5F4FC4', outlineOffset: 3 } as object) : {});
@@ -51,9 +60,9 @@ function Home() {
   const card = (
     <View style={{ width: '100%', maxWidth: 470, alignSelf: 'center', borderRadius: 28, padding: wide ? 29 : 24, gap: 14, backgroundColor: 'rgba(255,255,255,0.62)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.9)' }}>
       {useEmail ? <>
-        <TextInput value={email} onChangeText={setEmail} onSubmitEditing={go} placeholder="Enter your email" placeholderTextColor="#8A8DA0" autoFocus
+        <TextInput value={email} onChangeText={setEmail} onSubmitEditing={go} placeholder="Enter your email" placeholderTextColor="#8A8DA0" autoFocus={SOCIAL}
           keyboardType="email-address" autoCapitalize="none" autoComplete="email" accessibilityLabel="Your email"
-          style={{ height: 56, borderRadius: 16, backgroundColor: '#FFFFFF', paddingHorizontal: 20, fontFamily: F.regular, fontSize: 16, color: '#111114', borderWidth: 1, borderColor: 'rgba(17,17,20,0.06)' }} />
+          style={{ height: 56, borderRadius: 16, backgroundColor: '#FFFFFF', paddingHorizontal: 20, fontFamily: F.regular, fontSize: 16, color: '#111114', borderWidth: 1, borderColor: 'rgba(17,17,20,0.06)', ...({ outlineStyle: 'none' } as object) }} />
         <Key label="Continue with email" height={56} wide disabled={!ok} onPress={go} />
         <Text style={{ fontFamily: F.regular, fontSize: 13, color: '#5E6272', textAlign: 'center' }}>We’ll send you a code. No password needed.</Text>
       </> : <>
@@ -61,9 +70,9 @@ function Home() {
         {socialBtn('apple')}
       </>}
       {err ? <Text accessibilityRole="alert" style={{ fontFamily: F.medium, fontSize: 13, color: '#B42318', textAlign: 'center' }}>{err}</Text> : null}
-      <Pressable onPress={() => { haptic('select'); setErr(''); setUseEmail(v => !v); }} accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'center' }}>
+      {SOCIAL ? <Pressable onPress={() => { haptic('select'); setErr(''); setUseEmail(v => !v); }} accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'center' }}>
         {({ hovered }: any) => <Text style={{ fontFamily: F.medium, fontSize: 14, color: INK, textDecorationLine: hovered ? 'underline' : 'none' }}>{useEmail ? 'Use Google or Apple' : 'Use email instead'}</Text>}
-      </Pressable>
+      </Pressable> : null}
       <Text style={{ fontFamily: F.regular, fontSize: 12, lineHeight: 18, color: '#6C6F7E', textAlign: 'center' }}>By continuing, you agree to Moi’s {link('Terms', '/terms')} and {link('Privacy Policy', '/privacy')}.</Text>
     </View>
   );
@@ -83,7 +92,7 @@ function Home() {
         {media}
       </View>
       {/* How it works: three short steps (the nav's "How it works" scrolls here). */}
-      <View nativeID="how-it-works" style={{ width: '100%', maxWidth: 1300, alignSelf: 'center', paddingHorizontal: wide ? 70 : 20, marginTop: wide ? 96 : 48 }}>
+      <View nativeID="how-it-works" style={{ width: '100%', maxWidth: 1300, alignSelf: 'center', paddingHorizontal: wide ? 70 : 20, paddingTop: wide ? 96 : 48 }}>
         <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: wide ? 56 : 40, color: '#111114', textAlign: 'center' }}>How it works</Text>
         <View style={{ flexDirection: wide ? 'row' : 'column', gap: 16, marginTop: 28 }}>
           {STEPS.map(s => (
@@ -94,13 +103,9 @@ function Home() {
             </View>
           ))}
         </View>
-        <View style={{ alignItems: 'center', marginTop: 28, gap: 14 }}>
-          <Key label="Try Moi" height={52} onPress={() => router.push('/routine/chat')} />
-          <Pressable onPress={() => router.push('/pricing')} accessibilityRole="link" hitSlop={8}>
-            {({ hovered }: any) => <Text style={{ fontFamily: F.medium, fontSize: 15, color: INK, textDecorationLine: hovered ? 'underline' : 'none' }}>See plans</Text>}
-          </Pressable>
-        </View>
       </View>
+      <PricingSection />
+      <FaqSection />
     </SitePage>
   );
 }
