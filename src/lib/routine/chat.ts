@@ -1,3 +1,4 @@
+import { DEMO, demoChat } from '../demo';
 /**
  * Moi chat: sends the conversation and what Moi knows to the moi-chat function (Claude), and turns its
  * answer into chat messages with tap-to-answer questions and product cards.
@@ -48,6 +49,7 @@ export function chatContext(s: RoutineState) {
 }
 
 export async function sendChat(history: { role: 'user' | 'assistant'; text: string }[], s: RoutineState, image?: string | null): Promise<ChatResult> {
+  if (DEMO) return demoChat(history, s) as Promise<ChatResult>;
   const sb = supabase();
   if (!sb) return { ok: false, why: 'off' };
   await ensureUser();

@@ -4,6 +4,7 @@ import Svg, { Path } from 'react-native-svg';
 import { ActivityIndicator, Animated, Platform, Easing, Image, Linking, Modal, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, Text, TextInput, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useScrollCue } from '../ScrollCue';
+import { DEMO, resetDemo } from '../../lib/demo';
 import { GlassBackdrop } from './Glass';
 import { CelebrateLayer, useToasting } from './Celebrate';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -196,6 +197,12 @@ export function Shell({ active, children, side, footer, step, hideNav, glass, si
     <View style={[st.topBar, wide && { paddingHorizontal: 32, paddingTop: 24 }]}>
       {hideNav ? <View style={{ height: 44 }} /> : <MenuButton onPress={openMenu} hint={isHydrated() && !r.menuSeen} />}
       <View style={{ flex: 1 }} />
+      {DEMO ? (
+        <Pressable onPress={() => { haptic('select'); resetDemo(); }} accessibilityRole="button" accessibilityLabel="Test mode. Tap to reset"
+          style={({ hovered, pressed, focused }: any) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, height: 30, borderRadius: 15, marginRight: 8, backgroundColor: pressed ? '#E9D9A8' : hovered ? '#F1E3B8' : '#F3E5CD', borderWidth: 1, borderColor: 'rgba(122,90,30,0.25)', ...(focused ? ({ outlineStyle: 'solid', outlineWidth: 2, outlineColor: '#5F4FC4', outlineOffset: 2 } as any) : null) })}>
+          <Text style={{ fontFamily: F.semibold, fontSize: 11.5, color: '#7A5A1E' }}>Test mode · Reset</Text>
+        </Pressable>
+      ) : null}
       {r.bag.length ? <BagPill n={r.bag.reduce((t, k) => t + Math.max(1, r.qty?.[k] ?? 1), 0)} /> : null}
       {step && !toasting ? <Text style={[st.meta, r.bag.length ? { marginLeft: 12 } : null]}>{step}</Text> : null}
       {path !== '/routine/chat' && path !== '/routine/plans' ? <AskMoi style={{ marginLeft: 12 }} /> : null}

@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { DEMO } from '../lib/demo';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import rulesJson from '../engine/rules.json';
 import { wasRemembered } from '../lib/supabase';
@@ -97,7 +98,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const todayKey = today();
   const value: Ctx = {
-    ...s, subscribed: s.subscribed || !PAYMENTS_LIVE, hydrated, cloud: cloud.status, account: cloud.account, syncNow: cloud.syncNow, plan, todayKey,
+    ...s, subscribed: s.subscribed || !PAYMENTS_LIVE || DEMO, hydrated, cloud: cloud.status, account: cloud.account, syncNow: cloud.syncNow, plan, todayKey,
     setAnswer: (id, v) => setS(p => ({ ...p, answers: { ...p.answers, [id]: v } })),
     finishOnboarding: () => setS(p => ({ ...p, onboarded: true })),
     toggleDone: id => {

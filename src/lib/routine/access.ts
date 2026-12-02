@@ -6,6 +6,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Linking, Platform } from 'react-native';
 import { ensureUser, supabase } from '../supabase';
 import { setRoutine, useRoutine } from './model';
+import { DEMO } from '../demo';
 
 export type RoutinePlan = 'routine_founder' | 'routine_monthly' | 'routine_standard';
 export const FOUNDING_CAP = 1000;
@@ -55,7 +56,7 @@ const open = (url: string) => (Platform.OS === 'web' ? window.location.assign(ur
 /** Opens Stripe Checkout. Returns 'test' when Stripe isn't switched on yet: access is then unlocked on this device. */
 export async function checkoutRoutine(plan: RoutinePlan, spin = false): Promise<'opened' | 'test'> {
   const sb = supabase();
-  if (!sb) { setRoutine(r => ({ ...r, testUnlock: plan, saved: true })); return 'test'; }
+  if (!sb || DEMO) { setRoutine(r => ({ ...r, testUnlock: plan, saved: true })); return 'test'; } // test build: never charges
   await ensureUser();
   const { data, error } = await sb.functions.invoke<{ configured: boolean; url?: string; error?: string }>('create-checkout', { body: { plan, ...(spin ? { spin: true } : {}) } });
   if (error) throw error;
