@@ -110,8 +110,8 @@ export default function RootLayout() {
 function Frame({ children }: { children: React.ReactNode }) {
   const { width, height } = useWindowDimensions();
   const path = usePathname();
-  // The front door and the routine builder are designed for laptops too, so they run full width.
-  const fullWidth = path === '/' || path.startsWith('/routine');
+  // The front door, the routine builder and the legal pages are designed for laptops too, so they run full width.
+  const fullWidth = path === '/' || path.startsWith('/routine') || path === '/terms' || path === '/privacy';
   const framed = Platform.OS === 'web' && width >= 600 && height >= 560 && !fullWidth;
   if (!framed) return <View style={{ flex: 1 }}>{children}</View>;
   const h = Math.min(height - 48, 900);
