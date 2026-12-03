@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import Svg, { Path } from 'react-native-svg';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Image, Linking, Pressable, Text, View } from 'react-native';
 import { Confetti } from '../../components/routine/Confetti';
@@ -22,7 +23,9 @@ const crown = require('../../../assets/crown-pink.png');
 
 /** Moi Routine paywall: the full product database and picks. Yearly $29.74 (first 1,000 keep database access for life) or monthly $4. */
 export default function Plans() {
-  const { status, plan: lastPlan, want } = useLocalSearchParams<{ status?: string; plan?: string; want?: string }>();
+  const { status, plan: lastPlan, want, from } = useLocalSearchParams<{ status?: string; plan?: string; want?: string; from?: string }>();
+  // Skipped the questions: offer a way back to the first one.
+  const toQuestions = () => { haptic('select'); if (router.canGoBack()) router.back(); else router.replace('/start'); };
   const s = useRoutine();
   const cat = useCatalog();
   const wide = useWide();
@@ -221,9 +224,18 @@ export default function Plans() {
         {textBtn('Not now', () => setStage('wheel'))}
       </View>}>
       <View style={{ alignItems: 'center', gap: 18, maxWidth: 520, alignSelf: 'center', width: '100%' }}>
-        <Pressable onPress={() => router.push({ pathname: '/sign-in', params: { mode: 'signin', next: '/routine/plans' } })} accessibilityRole="button" style={{ alignSelf: 'flex-end' }} hitSlop={8}>
-          <Text style={{ fontFamily: F.regular, letterSpacing: -0.2, fontSize: 14, color: '#8E9298' }}>Restore</Text>
-        </Pressable>
+        <View style={{ alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', justifyContent: from === 'skip' ? 'space-between' : 'flex-end' }}>
+          {from === 'skip' ? (
+            <Pressable onPress={toQuestions} accessibilityRole="button" accessibilityLabel="Back to the questions"
+              style={({ hovered, pressed, focused }: any) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingLeft: 10, paddingRight: 14, borderRadius: 20, backgroundColor: pressed ? '#EFEFF1' : '#FFF', borderWidth: 1, borderColor: hovered ? 'rgba(17,17,20,0.2)' : 'rgba(17,17,20,0.08)', transform: [{ scale: pressed ? 0.97 : 1 }], ...(focused ? ({ outlineStyle: 'solid', outlineWidth: 2, outlineColor: '#5F4FC4', outlineOffset: 2 } as object) : {}) })}>
+              <Svg width={16} height={16} viewBox="0 0 24 24"><Path d="M15 5l-7 7 7 7" stroke="#111114" strokeWidth={2.2} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
+              <Text style={{ fontFamily: F.semibold, fontSize: 14, color: '#111114' }}>Answer the questions</Text>
+            </Pressable>
+          ) : null}
+          <Pressable onPress={() => router.push({ pathname: '/sign-in', params: { mode: 'signin', next: '/routine/plans' } })} accessibilityRole="button" hitSlop={8}>
+            <Text style={{ fontFamily: F.regular, letterSpacing: -0.2, fontSize: 14, color: '#8E9298' }}>Restore</Text>
+          </Pressable>
+        </View>
         {offerOn && !offer.loading ? (
           <View style={{ alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 18, backgroundColor: '#111114' }}>
             <View style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, backgroundColor: '#F0A6BE' }}><Text style={{ fontFamily: F.semibold, fontWeight: '600', letterSpacing: -0.6, fontSize: 14, color: '#111114' }}>{`${off}% OFF`}</Text></View>

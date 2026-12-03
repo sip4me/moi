@@ -193,7 +193,8 @@ export default function Start() {
     if (step < TOTAL - 1) { setStep(step + 1); return; }
     save(); router.push('/routine/plans');
   };
-  const skip = () => { haptic(); save(); router.push('/routine/chat'); };
+  // Skip goes straight to the plans. Back from there returns to the first question.
+  const skip = () => { haptic(); save(); setStep(0); router.push({ pathname: '/routine/plans', params: { from: 'skip' } }); };
   const ready = [!!goal, !!area, true, true, pains.length > 0 || shades.length > 0, true, true][step];
 
   const titles = [
