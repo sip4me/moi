@@ -78,6 +78,8 @@ export type RoutineState = {
   prefs: Record<string, string[]>;
   /** Skin, makeup and body routines, by routine key (see BEAUTY_ROUTINES). */
   beauty: Record<string, Step[]>;
+  /** From the profile: their photo (small data URL), top 3 shades, most-loved product, and looks they saved or dismissed. */
+  me?: { photo?: string; shades?: string[]; loved?: string; savedLooks?: string[]; hiddenLook?: string };
 };
 
 export type Area = 'hair' | 'skin' | 'makeup' | 'body';

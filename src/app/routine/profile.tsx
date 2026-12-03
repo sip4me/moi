@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Image, Platform, Pressable, Switch, Text, TextInput, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Btn, Shell, useWide } from '../../components/routine/Kit';
+import { Avatar, MeSection } from '../../components/routine/MeCard';
 import { SectionCard } from '../../components/ui';
 import { AREA_Q, AREAS, DAYS, allSteps, hasInfo, pref, setRoutine, useCatalog, useRoutine } from '../../lib/routine/model';
 import { enablePush } from '../../lib/push';
@@ -99,7 +100,7 @@ export default function RoutineProfile() {
     <Shell active="profile">
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, maxWidth: 640 }}>
         <View>
-          <Image source={require('../../../assets/avatar.png')} resizeMode="contain" style={{ width: 76, height: 79 }} accessibilityLabel="Your profile picture" />
+          <Avatar fallback={require('../../../assets/avatar.png')} />
           {/* Crown perches on the head the way it sits on the "o" in the Moi logo: off to the top-left, tipped well over. */}
           {a.ok ? <Image source={crown} resizeMode="contain" style={{ position: 'absolute', top: -1, left: 17, width: 27, height: 27.4, transform: [{ rotate: '-26deg' }] }} /> : null}
         </View>
@@ -119,6 +120,8 @@ export default function RoutineProfile() {
           <Btn label="Create my account" onPress={() => router.push({ pathname: '/sign-in', params: { mode: 'signup', next: '/routine/profile' } })} style={{ alignSelf: wide ? 'flex-start' : 'stretch' }} />
         </View>
       ) : null}
+
+      <MeSection />
 
       <SectionCard label="MY CROWN" style={card}>
         <View>

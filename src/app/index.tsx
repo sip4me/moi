@@ -14,6 +14,8 @@ import { F } from '../theme';
 const shelf = require('../../assets/home-cherub-shelf.webp');
 // Google and Apple sign-up show once they're switched on in Supabase (EXPO_PUBLIC_SOCIAL=1).
 const SOCIAL = process.env.EXPO_PUBLIC_SOCIAL === '1';
+// The headline's pink, lit from the top: a lighter rose above, the brand wine in the middle, a deeper wine below.
+const HEADLINE_GRADIENT = 'linear-gradient(180deg, #C2577A 0%, #A63A58 45%, #9E3550 60%, #7C2440 100%)';
 
 const STEPS = [
   { n: '1', title: 'Tell Moi your goals', line: 'Hair, skin or makeup. Say what you want, or show a look you love.' },
@@ -85,7 +87,7 @@ function Home() {
     <SitePage>
       <View style={{ width: '100%', maxWidth: 1440, alignSelf: 'center', paddingHorizontal: wide ? 70 : 20, marginTop: wide ? 36 : 18, flexDirection: wide ? 'row' : 'column', alignItems: 'center', justifyContent: 'space-between', gap: wide ? 40 : 24 }}>
         <View style={{ flex: wide ? 1 : undefined, maxWidth: wide ? 620 : undefined, width: '100%', alignItems: 'center' }}>
-          <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: wide ? 108 : 64, lineHeight: wide ? 112 : 70, color: WINE, textAlign: 'center' }}>beauty is genius</Text>
+          <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: wide ? 108 : 64, lineHeight: wide ? 118 : 76, color: WINE, textAlign: 'center', ...(Platform.OS === 'web' ? ({ backgroundImage: HEADLINE_GRADIENT, WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent', color: 'transparent', paddingBottom: 6, WebkitTextStroke: '1.2px rgba(158,53,80,0.6)' } as object) : {}) }}>beauty is genius</Text>
           <Text style={{ fontFamily: F.display, fontSize: wide ? 30 : 23, color: INK, marginTop: wide ? 18 : 8, marginBottom: wide ? 56 : 24, textAlign: 'center' }}>Make any routine.</Text>
           {card}
         </View>

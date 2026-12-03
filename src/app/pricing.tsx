@@ -64,9 +64,9 @@ export function PricingSection() {
     { name: 'Royal', line: 'For your everyday routine', price: launch ? '$4' : '$10', was: launch ? '$10' : undefined, icon: 1, tag: launch ? 'Launch offer' : undefined,
       note: launch ? 'Per month, at the launch price. Cancel anytime.' : 'Per month. Cancel anytime.', to: '/routine/plans', plus: 'Everything in Free, plus:',
       perks: ['Unlimited questions with Moi', 'Every gap in your routine and its fix', 'Picks matched to your hair, skin and budget', 'Hair scans that track change over time'] },
-    { name: 'Royal Yearly', line: 'For your whole year', price: '$2', icon: 2, tag: 'Best value',
-      note: 'Per month, $24 billed once a year. Cancel anytime.', to: '/routine/plans?want=routine_founder', plus: 'Everything in Royal, plus:',
-      perks: ['Half the monthly price', ...(founding ? ['Product database access for life (first 1,000 members)'] : []), 'Your routines on any device'] },
+    { name: 'Royal Yearly', line: 'For your whole year', price: '$2.48', icon: 2, tag: 'Best value',
+      note: 'Per month, $29.74 billed once a year. Cancel anytime.', to: '/routine/plans?want=routine_founder', plus: 'Everything in Royal, plus:',
+      perks: ['Save 38% on the monthly price', ...(founding ? ['Product database access for life (first 1,000 members)'] : []), 'Your routines on any device'] },
   ];
   return (
     <>

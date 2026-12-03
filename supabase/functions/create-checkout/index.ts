@@ -1,7 +1,7 @@
 // Starts a Stripe Checkout for Moi's subscription: 3-day free trial, then the chosen plan.
 // Prices are looked up by lookup key, so no IDs live in code: moi_monthly, moi_yearly, moi_yearly_offer (tracker);
-// routine_monthly ($4/month), routine_founder ($24/year, founding offer with lifetime database access) and
-// routine_yearly ($24/year, once the 1,000 founding spots are gone) and routine_standard ($10/month, the regular
+// routine_monthly ($4/month), routine_founder ($29.74/year, founding offer with lifetime database access) and
+// routine_yearly ($29.74/year, once the 1,000 founding spots are gone) and routine_standard ($10/month, the regular
 // price after the 3-day launch offer) for Moi Routine. Routine plans have no trial.
 // Without STRIPE_SECRET_KEY it answers { configured: false } and the app keeps its test-build behaviour.
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -13,8 +13,8 @@ const TRIAL_DAYS = 3;
 const TAX_CODE = 'txcd_10103000'; // Software as a Service (SaaS) - personal use
 const ROUTINE_PRICES: Record<string, { cents: number; interval: 'month' | 'year'; name: string }> = {
   routine_monthly: { cents: 400, interval: 'month', name: 'Moi Royal · Monthly' },
-  routine_founder: { cents: 2400, interval: 'year', name: 'Moi Royal · Founding yearly' },
-  routine_yearly: { cents: 2400, interval: 'year', name: 'Moi Royal · Yearly' },
+  routine_founder: { cents: 2974, interval: 'year', name: 'Moi Royal · Founding yearly' },
+  routine_yearly: { cents: 2974, interval: 'year', name: 'Moi Royal · Yearly' },
   routine_standard: { cents: 1000, interval: 'month', name: 'Moi Royal · Unlimited monthly' },
 };
 
@@ -52,7 +52,9 @@ Deno.serve(async req => {
 
     const prices = await stripe(`prices?lookup_keys[]=${plan}&active=true&limit=1`);
     let price = prices.data?.[0];
-    // Routine prices are created on first use, so nothing has to be set up by hand in Stripe.
+    // Routine prices are created on first use, so nothing has to be set up by hand in Stripe. When the price in
+    // ROUTINE_PRICES changes, a new Stripe price takes over the lookup key (people already subscribed keep theirs).
+    if (price && ROUTINE_PRICES[plan] && price.unit_amount !== ROUTINE_PRICES[plan].cents) price = undefined;
     if (!price && ROUTINE_PRICES[plan]) {
       const p = ROUTINE_PRICES[plan];
       price = await stripe('prices', {

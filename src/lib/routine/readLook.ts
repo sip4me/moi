@@ -36,3 +36,20 @@ export async function readLook(photo?: string, text?: string): Promise<ReadResul
   if (!data.look || data.look.found === false) return { ok: false, why: 'none' };
   return { ok: true, look: data.look, left: data.left ?? 0 };
 }
+
+/** A small copy of a photo (longest side `max`), optionally cropped to a centered square, as a JPEG data URL. */
+export async function shrinkTo(uri: string, max: number, square = false): Promise<string | null> {
+  if (typeof document === 'undefined') return null;
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  await new Promise<void>((ok, bad) => { img.onload = () => ok(); img.onerror = () => bad(); img.src = uri; }).catch(() => null);
+  if (!img.naturalWidth) return null;
+  const w = img.naturalWidth, h = img.naturalHeight;
+  const side = Math.min(w, h);
+  const sx = square ? (w - side) / 2 : 0, sy = square ? (h - side) / 2 : 0, sw = square ? side : w, sh = square ? side : h;
+  const k = Math.min(1, max / Math.max(sw, sh));
+  const c = document.createElement('canvas');
+  c.width = Math.round(sw * k); c.height = Math.round(sh * k);
+  c.getContext('2d')!.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.82);
+}

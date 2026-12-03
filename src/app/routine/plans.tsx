@@ -20,7 +20,7 @@ import { C, F } from '../../theme';
 
 const crown = require('../../../assets/crown-pink.png');
 
-/** Moi Routine paywall: the full product database and picks. Yearly $24 (first 1,000 keep database access for life) or monthly $4. */
+/** Moi Routine paywall: the full product database and picks. Yearly $29.74 (first 1,000 keep database access for life) or monthly $4. */
 export default function Plans() {
   const { status, plan: lastPlan, want } = useLocalSearchParams<{ status?: string; plan?: string; want?: string }>();
   const s = useRoutine();
@@ -184,12 +184,12 @@ export default function Plans() {
   });
   if (stage === 'won' && won) {
     const base = ROUTINE_PLANS[offer.open ? pick : 'routine_standard'];
-    const cents = { routine_monthly: 400, routine_founder: 2400, routine_yearly: 2400, routine_standard: 1000 }[offer.open ? pick : 'routine_standard'];
+    const cents = { routine_monthly: 400, routine_founder: 2974, routine_yearly: 2974, routine_standard: 1000 }[offer.open ? pick : 'routine_standard'];
     const now = `$${((cents * (100 - won)) / 10000).toFixed(2)}`;
     return result({
       art: <View style={{ paddingHorizontal: 18, paddingVertical: 10, borderRadius: 16, backgroundColor: '#111114' }}><Text style={{ fontFamily: F.semibold, fontWeight: '600', letterSpacing: -0.6, fontSize: 34, color: '#F0A6BE' }}>{`${won}% OFF`}</Text></View>,
       title: `You won ${won}% off`,
-      sub: `Your first payment is ${now} instead of ${base.price}. Then ${base.price} ${cents >= 2400 ? 'a year' : 'a month'}, cancel anytime.`,
+      sub: `Your first payment is ${now} instead of ${base.price}. Then ${base.price} ${cents >= 2974 ? 'a year' : 'a month'}, cancel anytime.`,
       main: { label: `Claim ${won}% off`, on: () => buy(offer.open ? pick : 'routine_standard', true) },
       alt: { label: 'No thanks', on: () => setStage('leave') },
     });
@@ -206,7 +206,7 @@ export default function Plans() {
   const plan: RoutinePlan = offerOn || pick === 'routine_founder' ? pick : 'routine_standard';
   const p = ROUTINE_PLANS[plan];
   const yearly = (plan as string) === 'routine_founder';
-  const off = yearly ? 80 : 60; // $24/yr vs $120/yr, $4/mo vs $10/mo
+  const off = yearly ? 75 : 60; // $29.74/yr vs $120/yr, $4/mo vs $10/mo
   // Same gaps the report shows: only ones with something to buy (clashes carry advice).
   const gaps = hasInfo(s) ? analyze(s, cat).gaps.filter(g => g.kind === 'clash' || picksFor(g, s, cat, 1).length > 0) : [];
   const fit = hasInfo(s) ? analyze(s, cat).score : 0;
@@ -272,7 +272,7 @@ export default function Plans() {
             <>
               <Text style={[small, { color: '#111114' }]}>
                 <Text style={{ textDecorationLine: 'line-through', color: '#8E9298' }}>{yearly ? '$120/year' : '$10/month'}</Text>
-                {yearly ? `  Just ${p.price}/year ($2/mo)` : `  Just ${p.price}/month`}
+                {yearly ? `  Just ${p.price}/year ($2.48/mo)` : `  Just ${p.price}/month`}
               </Text>
             </>
           ) : <Text style={small}>{`${p.price}/month · Unlimited searches`}</Text>}
