@@ -419,7 +419,7 @@ export default function Chat() {
         {free ? <Text accessibilityLiveRegion="polite" style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 12, color: free ? '#3A3C45' : '#B42318', textAlign: 'center' }}>{`${free} free message${free === 1 ? '' : 's'} left`}</Text> : null}
         {/* Composer: a wide pill with attach next to send and a round chrome send key, so it's clear photos can go in too. */}
         <View style={{ width: '100%', flexDirection: 'row', alignItems: 'center', gap: 4, padding: 6, paddingLeft: 20, borderRadius: 999, backgroundColor: '#DEDEDE', shadowColor: '#000', shadowOpacity: 0.10, shadowRadius: 20, shadowOffset: { width: 0, height: 12 } }}>
-        <TextInput value={text} onChangeText={setText} onSubmitEditing={send} placeholder={msgs.some(m => m.role === 'user') ? 'Reply to Moi…' : 'Ask Moi or attach a photo'} placeholderTextColor="#8A8DA0" accessibilityLabel="Message Moi"
+        <TextInput value={text} onChangeText={setText} onSubmitEditing={send} placeholder={msgs.some(m => m.role === 'user') ? 'Reply to Moi…' : 'Ask Moi or paste a Pinterest link'} placeholderTextColor="#8A8DA0" accessibilityLabel="Message Moi"
           style={{ flex: 1, fontFamily: F.medium, fontSize: 15, color: '#1D1D22', paddingVertical: 10, paddingHorizontal: 4, ...({ outlineStyle: 'none' } as object) }} />
         <Pressable onPress={sendPhoto} disabled={busy} accessibilityRole="button" accessibilityLabel="Attach a photo" accessibilityHint="Add an inspiration look, a shelf or a product label" accessibilityState={{ disabled: busy }} hitSlop={6}
           style={({ hovered, pressed, focused }: any) => ({ width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? 'rgba(0,0,0,0.08)' : hovered && !busy ? 'rgba(0,0,0,0.05)' : 'transparent', opacity: busy ? 0.45 : 1, ...ring(focused) })}>
@@ -479,6 +479,10 @@ export default function Chat() {
                   <Text style={{ fontFamily: SYS ?? F.medium, fontSize: 11, color: '#6C6A80' }}>Pick as many as you like</Text>
                   <View style={{ height: 6 }} />
                   {goalChips('Or start with a goal', GOALS)}
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.7)', borderWidth: 1, borderColor: 'rgba(17,17,20,0.06)' }}>
+                    <Text style={{ fontSize: 16 }} accessibilityElementsHidden importantForAccessibility="no">📌</Text>
+                    <Text style={{ flex: 1, fontFamily: SYS ?? F.medium, fontSize: 13, lineHeight: 18, color: '#3A3C45' }}>Got a look in mind? Paste a Pinterest link or attach a photo, and Moi will recreate it.</Text>
+                  </View>
                 </View>
               ) : null}
               {m === last && !busy && !m.ask && (!m.local || !!screenOf(m)) && m.id !== 'hello' && nextGoals.length ? goalChips('Keep going', nextGoals) : null}

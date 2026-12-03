@@ -307,6 +307,27 @@ async function claude(messages: unknown[], sys: unknown) {
   return out as { content: { type: string; id?: string; name?: string; input?: any; text?: string }[]; stop_reason: string };
 }
 
+/** A Pinterest pin's image, through Pinterest's public oEmbed endpoint. Null if it can't be read. */
+async function pinImage(url: string): Promise<{ media_type: string; data: string } | null> {
+  try {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 6000);
+    const o = await fetch(`https://www.pinterest.com/oembed.json?url=${encodeURIComponent(url)}`, { signal: ctl.signal, redirect: 'follow' });
+    clearTimeout(t);
+    if (!o.ok) return null;
+    const meta = await o.json() as { thumbnail_url?: string };
+    const img = meta.thumbnail_url;
+    if (!img || !/^https:\/\/i\.pinimg\.com\//.test(img)) return null;
+    const r = await fetch(img.replace(/\/\d+x\//, '/736x/'));
+    if (!r.ok) return null;
+    const type = (r.headers.get('content-type') ?? 'image/jpeg').split(';')[0];
+    if (!/^image\/(jpeg|png|webp)$/.test(type)) return null;
+    const buf = new Uint8Array(await r.arrayBuffer());
+    if (buf.length > 3_500_000) return null;
+    let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+    return { media_type: type, data: btoa(bin) };
+  } catch { return null; }
+}
+
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (!KEY) return json({ configured: false });
@@ -329,6 +350,14 @@ Deno.serve(async req => {
       const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(body.image);
       if (!m || m[2].length * 0.75 > 3_500_000) return json({ error: 'That photo couldn’t be read. Try a JPG or PNG.' }, 400);
       photo = { media_type: m[1], data: m[2] };
+    }
+
+    // A Pinterest link instead of a photo: Pinterest's own oEmbed gives the pin's image, read like an uploaded photo
+    // (used for this answer only, never stored or shown elsewhere).
+    if (!photo) {
+      const last = history[history.length - 1].content;
+      const pin = /(https?:\/\/(?:[a-z]{2,3}\.)?(?:pinterest\.[a-z.]+\/pin\/[^\s]+|pin\.it\/[^\s]+))/i.exec(last)?.[1];
+      if (pin) photo = await pinImage(pin);
     }
 
     const { data: sub } = await db.from('subscriptions').select('status').eq('user_id', user.id).maybeSingle();
