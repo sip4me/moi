@@ -14,6 +14,7 @@ import { isActive, loadSubscription } from '../lib/billing';
 import React, { useEffect } from 'react';
 import { markOpened } from '../lib/push';
 import { useContentProtection } from '../lib/protect';
+import { useApplyTheme } from '../lib/routine/theme';
 
 /**
  * Web loads Latin-subset WOFF2 copies (about 265 KB in all, instead of 1.6 MB of TTF), so the first screen
@@ -80,6 +81,7 @@ function SubscriptionSync() {
 
 export default function RootLayout() {
   useOpenedReminder();
+  useApplyTheme();
   useContentProtection();
   const [loaded] = useFonts(FONTS);
   if (!loaded) return null;

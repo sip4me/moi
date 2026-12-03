@@ -5,9 +5,10 @@ import Svg, { Circle, Path, Text as SvgText } from 'react-native-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { INK, Key, ring, useSiteWide, WINE } from '../components/home/Site';
 import { SHADES } from '../components/routine/MeCard';
+import { ThemePicker } from '../components/routine/ThemePicker';
 import { Logo } from '../components/ui';
 import { haptic } from '../lib/haptics';
-import { setRoutine, type Area } from '../lib/routine/model';
+import { setRoutine, useRoutine, type Area } from '../lib/routine/model';
 import { fill } from '../lib/routine/shine';
 import { F } from '../theme';
 
@@ -171,7 +172,7 @@ export default function Start() {
   const [unused, setUnused] = useState(3);
   const [pains, setPains] = useState<string[]>([]);
   const [shades, setShades] = useState<string[]>([]);
-  const TOTAL = 7; // five questions, what Moi found, then what they could save
+  const TOTAL = 8; // five questions, what Moi found, then what they could save
   const money = (v: number) => (v >= 300 ? '$300+' : `$${v}`);
   const shelf = UNUSED[unused] * AVG_PRODUCT;
   // What they could keep in a year: the products they said go unused (about $18 each), and at least one skipped dud a month.
@@ -195,7 +196,7 @@ export default function Start() {
   };
   // Skip goes straight to the plans. Back from there returns to the first question.
   const skip = () => { haptic(); save(); setStep(0); router.push({ pathname: '/routine/plans', params: { from: 'skip' } }); };
-  const ready = [!!goal, !!area, true, true, pains.length > 0 || shades.length > 0, true, true][step];
+  const ready = [!!goal, !!area, true, true, pains.length > 0 || shades.length > 0, true, true, true][step];
 
   const titles = [
     'What’s your beauty goal?',
@@ -205,11 +206,13 @@ export default function Start() {
     'Pick your 3 favorite shades.',
     'Here’s what Moi found.',
     'It adds up.',
+    'Pick your look.',
   ];
   const scroller = useRef<any>(null);
   const [full, setFull] = useState(false);
+  const theme = useRoutine().theme;
   useEffect(() => { scroller.current?.scrollTo({ y: 0, animated: false }); }, [step]);
-  const subs = ['', 'You can add more later.', 'Moi keeps every pick inside it.', 'Be honest. Everyone has a few.', 'Moi tunes every pick to them.', '', ''];
+  const subs = ['', 'You can add more later.', 'Moi keeps every pick inside it.', 'Be honest. Everyone has a few.', 'Moi tunes every pick to them.', '', '', 'Make Moi feel like yours.'];
 
   return (
     <View {...fill('glass-bg')} style={{ flex: 1, backgroundColor: '#E6E7E2' }}>
@@ -274,6 +277,7 @@ export default function Start() {
                 </View>
               </View>
             ) : null}
+            {step === 7 ? <ThemePicker value={theme} onChange={k => setRoutine(r => (r.theme === k ? r : { ...r, theme: k }))} /> : null}
             {step === 6 ? <Savings yearly={yearly} unused={UNUSED[unused]} spend={money(SPEND[spend])} /> : null}
             {step === 5 ? (
               <View style={{ borderRadius: 32, backgroundColor: 'rgba(255,255,255,0.85)', borderWidth: 1, borderColor: '#FFF', padding: 28, gap: 18 }}>

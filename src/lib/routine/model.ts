@@ -66,6 +66,8 @@ export type RoutineState = {
   testUnlock?: string;
   /** The plan they picked on the plans page. Chat opens only once a plan is picked (Free included). */
   plan?: 'free' | 'royal';
+  /** The color Moi wears ("Pick your look"). */
+  theme?: string;
   /** True once the person has saved (made an account or has a plan). Until then nothing survives a refresh. */
   saved?: boolean;
   /** Left the paywall without paying: Moi holds their routine and picks until this time (ms), then starts fresh. */

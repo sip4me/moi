@@ -44,6 +44,13 @@ export default function Plans() {
   const pop = useRef(new Animated.Value(0)).current;
   useEffect(() => { if (a.ok) Animated.spring(pop, { toValue: 1, friction: 4, tension: 60, useNativeDriver: true }).start(); }, [a.ok, pop]);
   useEffect(() => { if (a.ok && (status === 'success' || justPaid)) celebrate('Welcome to Royal', true); }, [a.ok, status, justPaid]);
+  // Just paid: a moment of celebration, then straight into the chat, with the "Tap to explore" hint on the menu.
+  useEffect(() => {
+    if (!a.ok || !(status === 'success' || justPaid)) return;
+    setRoutine(r => ({ ...r, plan: 'royal', menuSeen: false }));
+    const t = setTimeout(() => router.replace('/routine/chat'), 1800);
+    return () => clearTimeout(t);
+  }, [a.ok, status, justPaid]);
   const { account } = useStore();
   const signedIn = !!account && !account.anonymous;
   // After payment: make the account profile (the tracker's sign-up screen attaches an email or phone to this account).

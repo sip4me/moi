@@ -82,7 +82,7 @@ export function PricingSection({ initial = 1, top }: { initial?: 0 | 1 | 2; top?
   // Picking a plan, any plan, is what opens the chat. Free: 4 messages and 1 scan. Royal plans: Stripe checkout.
   const go = async () => {
     haptic(); setErr('');
-    if (pick === 0) { setRoutine(r => ({ ...r, plan: 'free' })); router.push('/routine/chat'); return; }
+    if (pick === 0) { setRoutine(r => ({ ...r, plan: 'free', menuSeen: false })); router.replace('/routine/chat'); return; }
     setBusy(true);
     try {
       const r = await checkoutRoutine(pick === 2 ? 'routine_founder' : launch ? 'routine_monthly' : 'routine_standard');
