@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import React, { useRef, useState } from 'react';
-import { PanResponder, Platform, Pressable, Text, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { PanResponder, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import Svg, { Circle, Path, Text as SvgText } from 'react-native-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { INK, Key, ring, useSiteWide, WINE } from '../components/home/Site';
@@ -205,12 +205,15 @@ export default function Start() {
     'Here’s what Moi found.',
     'It adds up.',
   ];
+  const scroller = useRef<any>(null);
+  useEffect(() => { scroller.current?.scrollTo({ y: 0, animated: false }); }, [step]);
   const subs = ['', 'You can add more later.', 'Moi keeps every pick inside it.', 'Be honest. Everyone has a few.', 'Moi tunes every pick to them.', '', ''];
 
   return (
     <View {...fill('glass-bg')} style={{ flex: 1, backgroundColor: '#E6E7E2' }}>
       <SafeAreaView style={{ flex: 1 }}>
-        <View style={{ flex: 1, width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: wide ? 24 : 20, paddingTop: 18, paddingBottom: 24 }}>
+        <View style={{ flex: 1, width: '100%', maxWidth: 640, alignSelf: 'center', paddingTop: 18, paddingBottom: 24 }}>
+          <View style={{ paddingHorizontal: wide ? 24 : 20 }}>
           {/* Logo and Skip */}
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <Pressable onPress={() => router.push('/')} accessibilityRole="link" accessibilityLabel="Moi home" style={({ focused }: any) => ({ borderRadius: 8, ...ring(focused) })}>
@@ -230,7 +233,10 @@ export default function Start() {
               {Array.from({ length: TOTAL }).map((_, i) => <View key={i} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: i <= step ? WINE : 'rgba(255,255,255,0.9)' }} />)}
             </View>
           </View>
+          </View>
 
+          {/* The question scrolls; the header and the Next button stay put. */}
+          <ScrollView ref={scroller} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: wide ? 24 : 20, paddingBottom: 28 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: wide ? 52 : 40, lineHeight: wide ? 58 : 46, color: '#111114', marginTop: wide ? 48 : 34 }}>{titles[step]}</Text>
           {subs[step] ? <Text style={{ fontFamily: F.regular, fontSize: 16, color: '#4A4F63', marginTop: 8 }}>{subs[step]}</Text> : null}
 
@@ -286,9 +292,11 @@ export default function Start() {
               </View>
             ) : null}
           </View>
+          </ScrollView>
 
-          <View style={{ flex: 1, minHeight: 28 }} />
+          <View style={{ paddingHorizontal: wide ? 24 : 20, paddingTop: 12 }}>
           <Key label={step === TOTAL - 1 ? 'Pick your plan' : 'Next'} height={58} wide disabled={!ready} onPress={next} chevron={step < TOTAL - 1} />
+          </View>
         </View>
       </SafeAreaView>
     </View>
