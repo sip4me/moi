@@ -99,6 +99,39 @@ export function AskMoi({ style }: { style?: ViewStyle }) {
   );
 }
 
+/** Local calendar day, YYYY-MM-DD. */
+const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+/** Counts today toward the streak: +1 the day after the last visit, back to 1 after a missed day. */
+export function useStreak() {
+  const r = useRoutine();
+  useEffect(() => {
+    if (!isHydrated()) return;
+    const today = dayKey();
+    const s = r.streak;
+    if (s?.last === today) return;
+    const y = new Date(); y.setDate(y.getDate() - 1);
+    setRoutine(x => ({ ...x, streak: { days: s && s.last === dayKey(y) ? s.days + 1 : 1, last: today } }));
+  }, [r.streak?.last, isHydrated()]);
+  return r.streak?.days ?? 0;
+}
+
+/** The streak in the chat's top-right corner: a flame and the days in a row. */
+function StreakPill() {
+  const days = useStreak();
+  if (!days) return null;
+  return (
+    <View accessible accessibilityRole="text" accessibilityLabel={`${days} day streak`}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 5, height: 40, paddingHorizontal: 13, borderRadius: 20, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: 'rgba(17,17,20,0.12)',
+        shadowColor: '#1F2430', shadowOpacity: 0.1, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } }}>
+      <Svg width={18} height={18} viewBox="0 0 24 24">
+        <Path d="M12 2.5c.6 3.2-1.4 4.8-3 6.6C7.4 10.9 6 12.8 6 15.3A6 6 0 0 0 18 15.3c0-2.6-1.3-4.3-2.4-5.6-.3 1.4-1 2.4-2 2.9.4-3.6-.4-7-1.6-10.1z" fill="#E8603C" />
+        <Path d="M12 21.3a3.2 3.2 0 0 1-3.2-3.2c0-1.6 1-2.6 2-3.6.2 1 .8 1.6 1.5 1.9 0-1.2.4-2.3 1.1-3.2.9 1.2 1.8 2.6 1.8 4.9a3.2 3.2 0 0 1-3.2 3.2z" fill="#F7B23B" />
+      </Svg>
+      <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '700', fontSize: 15, color: '#111114' }}>{days}</Text>
+    </View>
+  );
+}
+
 function MenuButton({ onPress, hint }: { onPress: () => void; hint: boolean }) {
   const pulse = useRef(new Animated.Value(0)).current;
   const tip = useRef(new Animated.Value(0)).current;
@@ -235,6 +268,7 @@ export function Shell({ active, children, side, footer, step, hideNav, glass, si
       {r.bag.length ? <BagPill n={r.bag.reduce((t, k) => t + Math.max(1, r.qty?.[k] ?? 1), 0)} /> : null}
       {step && !toasting ? <Text style={[st.meta, r.bag.length ? { marginLeft: 12 } : null]}>{step}</Text> : null}
       {path !== '/routine/chat' && path !== '/routine/plans' ? <AskMoi style={{ marginLeft: 12 }} /> : null}
+      {path === '/routine/chat' ? <View style={{ marginLeft: 12 }}><StreakPill /></View> : null}
     </View>
   );
   const scrollRef = useRef<ScrollViewInstance>(null);

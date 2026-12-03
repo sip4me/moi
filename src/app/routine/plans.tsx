@@ -47,7 +47,7 @@ export default function Plans() {
   // Just paid: a moment of celebration, then straight into the chat, with the "Tap to explore" hint on the menu.
   useEffect(() => {
     if (!a.ok || !(status === 'success' || justPaid)) return;
-    setRoutine(r => ({ ...r, plan: 'royal', menuSeen: false }));
+    setRoutine(r => ({ ...r, plan: 'royal', menuSeen: false, saved: true }));
     const t = setTimeout(() => router.replace('/routine/chat'), 1800);
     return () => clearTimeout(t);
   }, [a.ok, status, justPaid]);
@@ -226,7 +226,7 @@ export default function Plans() {
     <View {...fill('glass-bg')} style={{ flex: 1, backgroundColor: '#E6E7E2' }}>
       <SafeAreaView style={{ flex: 1 }}>
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingTop: 12, paddingBottom: 48 }} showsVerticalScrollIndicator={false}>
-          <PricingSection initial={want === 'routine_founder' ? 2 : 1} top={back} />
+          <PricingSection simple initial={want === 'routine_founder' ? 2 : 1} top={back} />
         </ScrollView>
       </SafeAreaView>
     </View>

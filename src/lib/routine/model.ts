@@ -68,6 +68,8 @@ export type RoutineState = {
   plan?: 'free' | 'royal';
   /** The color Moi wears ("Pick your look"). */
   theme?: string;
+  /** Days in a row they've used Moi, and the last day counted (local YYYY-MM-DD). */
+  streak?: { days: number; last: string };
   /** True once the person has saved (made an account or has a plan). Until then nothing survives a refresh. */
   saved?: boolean;
   /** Left the paywall without paying: Moi holds their routine and picks until this time (ms), then starts fresh. */

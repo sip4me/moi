@@ -70,7 +70,7 @@ function Radio({ on }: { on: boolean }) {
 
 /** Pricing (after the reference): a goal question and the three plans as a list you pick from on the left; on the right,
  *  what the picked plan includes, its sticker in the corner, one Try Moi key and the price terms in plain words. */
-export function PricingSection({ initial = 1, top }: { initial?: 0 | 1 | 2; top?: React.ReactNode }) {
+export function PricingSection({ initial = 1, top, simple }: { initial?: 0 | 1 | 2; top?: React.ReactNode; simple?: boolean }) {
   const wide = useSiteWide();
   const offer = useOffer();
   const f = useFounding();
@@ -82,7 +82,7 @@ export function PricingSection({ initial = 1, top }: { initial?: 0 | 1 | 2; top?
   // Picking a plan, any plan, is what opens the chat. Free: 4 messages and 1 scan. Royal plans: Stripe checkout.
   const go = async () => {
     haptic(); setErr('');
-    if (pick === 0) { setRoutine(r => ({ ...r, plan: 'free', menuSeen: false })); router.replace('/routine/chat'); return; }
+    if (pick === 0) { setRoutine(r => ({ ...r, plan: 'free', menuSeen: false, saved: true })); router.replace('/routine/chat'); return; }
     setBusy(true);
     try {
       const r = await checkoutRoutine(pick === 2 ? 'routine_founder' : launch ? 'routine_monthly' : 'routine_standard');
@@ -105,6 +105,59 @@ export function PricingSection({ initial = 1, top }: { initial?: 0 | 1 | 2; top?
   ];
   const p = plans[pick];
   const link = (label: string, href: string) => <Text accessibilityRole="link" onPress={() => router.push(href as any)} {...({ dataSet: { ink: 'link' } } as object)} style={{ textDecorationLine: 'underline', color: INK }}>{label}</Text>;
+  const list = (
+    <View accessibilityRole="radiogroup" style={{ gap: 12 }}>
+      {plans.map((x, i) => {
+        const on = pick === i;
+        return (
+          <Pressable key={x.name} onPress={() => choose(i as 0 | 1 | 2)} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${x.name}, ${x.price}${x.per ? ' a month' : ''}`}
+            style={({ hovered, pressed, focused }: any) => ({ flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 20, paddingHorizontal: 20, borderRadius: 22, backgroundColor: pressed ? '#F6F3F5' : '#FFF', borderWidth: on ? 2.5 : 1, borderColor: on ? WINE : hovered ? 'rgba(17,17,20,0.25)' : 'rgba(17,17,20,0.08)', transform: [{ scale: pressed ? 0.99 : 1 }], ...ring(focused) })}>
+            <Radio on={on} />
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: F.semibold, fontSize: 18, color: '#111114' }}>{x.name}</Text>
+              <Text style={{ fontFamily: F.regular, fontSize: 14, color: '#5E6272', marginTop: 2 }}>{x.line}</Text>
+            </View>
+            <View style={{ alignItems: 'flex-end' }}>
+              <Text style={{ fontFamily: F.semibold, fontSize: 22, letterSpacing: -0.5, color: '#111114' }}>{x.price}<Text style={{ fontFamily: F.regular, fontSize: 13, color: '#5E6272' }}>{x.per}</Text></Text>
+              {x.was ? <Text style={{ fontFamily: F.regular, fontSize: 13, color: '#8A8DA0', textDecorationLine: 'line-through' }}>{x.was}/mo</Text> : null}
+            </View>
+            {x.badge ? (
+              <View style={{ position: 'absolute', top: -11, right: 18, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, backgroundColor: WINE }}>
+                <Text style={{ fontFamily: F.semibold, fontSize: 11, letterSpacing: 1.2, color: '#FFF' }}>{x.badge}</Text>
+              </View>
+            ) : null}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+  // The in-app paywall: one column, nothing extra. Title, the three plans, what the pick includes, one key, the terms.
+  if (simple) return (
+    <View style={{ width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 20, gap: 18 }}>
+      {top}
+      <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: wide ? 52 : 42, lineHeight: wide ? 58 : 48, color: '#111114', marginTop: 8 }}>Pick your plan.</Text>
+      {list}
+      <View style={{ gap: 10, marginTop: 6 }}>
+        <Text style={{ fontFamily: F.semibold, fontSize: 13, letterSpacing: 1.6, color: '#111114' }}>{p.name.toUpperCase()} INCLUDES</Text>
+        {p.has.map(k => (
+          <View key={k} style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+            <Svg width={16} height={16} viewBox="0 0 24 24"><Path d="M5 12.5l4.5 4.5L19 7.5" stroke={WINE} strokeWidth={2.6} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
+            <Text style={{ flex: 1, fontFamily: F.regular, fontSize: 16, color: '#111114' }}>{k}</Text>
+          </View>
+        ))}
+        {p.not.map(k => (
+          <View key={k} style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+            <View style={{ width: 16, alignItems: 'center' }}><View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: '#8A8DA0' }} /></View>
+            <Text style={{ flex: 1, fontFamily: F.regular, fontSize: 16, color: '#8A8DA0', textDecorationLine: 'line-through' }}>{k}</Text>
+          </View>
+        ))}
+      </View>
+      <Text style={{ fontFamily: F.regular, fontSize: 13, color: '#5E6272', textAlign: 'center', marginTop: 8 }}>Cancel anytime from your profile. {link('Terms', '/terms')} · {link('Privacy', '/privacy')}</Text>
+      <Key label={busy ? 'Opening checkout…' : 'Try Moi'} height={58} wide disabled={busy} onPress={go} />
+      {err ? <Text accessibilityRole="alert" style={{ fontFamily: F.medium, fontSize: 14, color: '#B3261E', textAlign: 'center' }}>{err}</Text> : null}
+      <Text style={{ fontFamily: F.regular, fontSize: 15, color: '#3A3F52', textAlign: 'center' }}>{p.terms}</Text>
+    </View>
+  );
   return (
     <Panel id="pricing">
     <View style={{ width: '100%', alignItems: 'center', paddingHorizontal: wide ? 56 : 8 }}>
