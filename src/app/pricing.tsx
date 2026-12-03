@@ -90,6 +90,9 @@ export function PricingSection({ initial = 1, top, simple }: { initial?: 0 | 1 |
     setBusy(false);
   };
   const choose = (i: 0 | 1 | 2) => { haptic('select'); setPick(i); };
+  // Royal plans start with a 3-day free trial: $0 today, the first charge 3 days after they sign up.
+  const charge = (() => { const d = new Date(Date.now() + 3 * 86400000); return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); })();
+  const trial = (price: string, per: string) => [<Text key="b" style={{ fontFamily: F.semibold, color: '#111114' }}>$0 today.</Text>, ` Then ${price} a ${per} from ${charge} unless you cancel.`];
   // Short on purpose: one line per plan, at most three things it includes.
   const plans = [
     { name: 'Free trial', line: '4 messages and 1 scan', price: '$0', per: '', was: undefined as string | undefined, to: '/routine/chat',
@@ -97,10 +100,10 @@ export function PricingSection({ initial = 1, top, simple }: { initial?: 0 | 1 |
       terms: [<Text key="b" style={{ fontFamily: F.semibold, color: '#111114' }}>$0 today. </Text>, 'No card needed.'] },
     { name: 'Royal', line: 'Unlimited messages', price: '$6', per: '/mo', to: '/routine/plans',
       has: ['Unlimited messages and scans', 'Every gap in your routine and its fix', 'Picks matched to you'], not: [],
-      terms: [<Text key="b" style={{ fontFamily: F.semibold, color: '#111114' }}>$6 a month.</Text>, ' Cancel anytime.'] },
+      terms: trial('$6', 'month') },
     { name: 'Royal Yearly', line: '$38 a year', price: '$3.17', per: '/mo', badge: 'BEST VALUE', to: '/routine/plans?want=routine_founder',
       has: ['Everything in Royal', 'Save 47% on the $6 monthly price', ...(founding ? ['Database access for life (first 1,000)'] : [])], not: [],
-      terms: [<Text key="b" style={{ fontFamily: F.semibold, color: '#111114' }}>$38 a year.</Text>, ' Cancel anytime.'] },
+      terms: trial('$38', 'year') },
   ];
   const p = plans[pick];
   const link = (label: string, href: string) => <Text accessibilityRole="link" onPress={() => router.push(href as any)} {...({ dataSet: { ink: 'link' } } as object)} style={{ textDecorationLine: 'underline', color: INK }}>{label}</Text>;

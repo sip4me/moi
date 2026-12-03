@@ -2,7 +2,7 @@
 // Prices are looked up by lookup key, so no IDs live in code: moi_monthly, moi_yearly, moi_yearly_offer (tracker);
 // routine_monthly ($6/month), routine_founder ($38/year, founding offer with lifetime database access) and
 // routine_yearly ($38/year, once the 1,000 founding spots are gone) and routine_standard ($6/month, the regular
-// price after the 3-day launch offer) for Moi Routine. Routine plans have no trial.
+// price) for Moi Routine. Every plan starts with a 3-day free trial, once per person.
 // Without STRIPE_SECRET_KEY it answers { configured: false } and the app keeps its test-build behaviour.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
@@ -96,7 +96,7 @@ Deno.serve(async req => {
       client_reference_id: user.id,
       'line_items[0][price]': price.id,
       'line_items[0][quantity]': '1',
-      ...(hadTrial || routine ? {} : { 'subscription_data[trial_period_days]': String(TRIAL_DAYS) }),
+      ...(hadTrial ? {} : { 'subscription_data[trial_period_days]': String(TRIAL_DAYS) }),
       'subscription_data[metadata][user_id]': user.id,
       'subscription_data[metadata][plan]': plan,
       'metadata[plan]': plan,
