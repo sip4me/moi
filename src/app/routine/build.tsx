@@ -85,6 +85,7 @@ export default function Build() {
   const toggle = (w: Where, x: Step) => setRoutine(r => update(r, w, steps => steps.map(y => y.id !== x.id ? y : y.item
     ? { ...y, item: undefined }
     : { ...y, skipped: false, item: { kind: 'custom', brand: '', name: y.label, category: y.hint, tags: [], addedAt: Date.now() } as any })));
+  const isNamed = (x: Step) => !!x.item && (x.item.kind !== 'custom' || !!x.item.brand?.trim() || (!!x.item.name && x.item.name !== x.label));
   const [gw, setGw] = useState(0);
   const tileW = gw ? Math.floor((gw - (wide ? 40 : 20)) / (wide ? 5 : 3)) : 96;
   const grid = (w: Where, steps: Step[]) => (
@@ -92,7 +93,7 @@ export default function Build() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {steps.map(x => {
           const on = !!x.item;
-          const named = on && !!x.item?.brand;
+          const named = on && isNamed(x);
           return (
             <View key={x.id} style={{ width: tileW, gap: 4, alignItems: 'center', ...({ minWidth: 0 } as object) }}>
               <Pressable onPress={() => toggle(w, x)} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={x.label} {...({ 'aria-checked': on } as object)}
@@ -110,7 +111,7 @@ export default function Build() {
               {on ? (
                 <Pressable onPress={() => setOpen({ w, id: x.id })} accessibilityRole="button" accessibilityLabel={named ? `Change ${x.label} product` : `Name your ${x.label}`} hitSlop={6}
                   style={({ hovered }: any) => ({ paddingHorizontal: 6, paddingVertical: 2, borderRadius: 8, backgroundColor: hovered ? 'rgba(158,53,80,0.08)' : 'transparent' })}>
-                  <Text numberOfLines={1} style={{ fontFamily: F.medium, fontSize: 12, color: '#9E3550', maxWidth: tileW }}>{named ? (x.item!.kind === 'custom' ? x.item!.name : x.item!.brand) : '+ Name it'}</Text>
+                  <Text numberOfLines={1} style={{ fontFamily: named ? F.medium : F.semibold, fontSize: 12, color: named ? '#4A4F63' : '#B42318', maxWidth: tileW, textDecorationLine: named ? 'none' : 'underline' }}>{named ? (x.item!.kind === 'custom' ? x.item!.name : x.item!.brand) : 'Name it'}</Text>
                 </Pressable>
               ) : null}
             </View>
@@ -214,14 +215,28 @@ export default function Build() {
   const idx = Math.max(0, areas.indexOf(area as any));
   const nextArea = areas[idx + 1];
   const areaLabel = (a: string) => AREAS.find(x => x.key === a)?.label ?? a;
+  // Every product they tapped has to be named (and matched) before gaps are found: an unnamed "Blush" can't be checked.
+  const used = allSteps(s).filter(x => x.step.item);
+  const unnamed = used.filter(x => !isNamed(x.step));
+  const goName = (x: { where: string; step: Step }) => {
+    const b = BEAUTY_ROUTINES.find(r => r.key === x.where);
+    const w: Where = b ? { list: 'beauty', key: b.key } : x.where === 'Wash day' ? { list: 'wash' } : x.where === 'Everyday' ? { list: 'every' } : { list: 'occ', occ: x.where };
+    if (b) { setAreaTab(b.area); setBtab(t => ({ ...t, [b.area]: b.key })); } else { setAreaTab('hair'); setTab(x.where === 'Wash day' || x.where === 'Everyday' ? x.where : 'Occasions'); }
+    setView('Quick add'); setOpen({ w, id: x.step.id });
+  };
+  const findGaps = () => {
+    if (!used.length || !hasInput(s)) { setWarn(true); return; }
+    if (unnamed.length) { setWarn(true); goName(unnamed[0]); return; }
+    router.push('/routine/setup');
+  };
 
   return (
     <Shell active="build" step={areas.length > 1 ? `Routine ${idx + 1} of ${areas.length}` : '2 of 3'} side={wide ? <View style={{ gap: 12 }}><InputsPanel compact s={s} /></View> : undefined}
-      footer={<View style={{ gap: 8, width: wide ? undefined : '100%', alignItems: wide ? 'flex-end' : 'stretch' }}>{warn && !hasInput(s) ? <View accessibilityRole="alert" style={{ paddingVertical: 10, paddingHorizontal: 14, borderRadius: 14, backgroundColor: '#FEF3F2', borderWidth: 1, borderColor: '#FECDCA' }}><Text style={{ fontFamily: F.semibold, fontSize: 13, color: '#B42318' }}>Add at least one product you use, or skip the steps you don’t do.</Text></View> : null}<Btn glow={allDone} label={nextArea ? `Next: ${areaLabel(nextArea).toLowerCase()} routine` : 'Find my gaps'} onPress={() => (nextArea ? router.push({ pathname: '/routine/build', params: { area: nextArea } }) : (!hasInput(s) ? (setWarn(true), undefined) : router.push('/routine/setup')))} /></View>}>
+      footer={<View style={{ gap: 8, width: wide ? undefined : '100%', alignItems: wide ? 'flex-end' : 'stretch' }}>{warn && unnamed.length ? <View accessibilityRole="alert" style={{ paddingVertical: 10, paddingHorizontal: 14, borderRadius: 14, backgroundColor: '#FEF3F2', borderWidth: 1, borderColor: '#FECDCA' }}><Text style={{ fontFamily: F.semibold, fontSize: 13, color: '#B42318' }}>{`Name ${unnamed.length === 1 ? 'your' : `these ${unnamed.length}`} first: ${unnamed.slice(0, 3).map(x => x.step.label).join(', ')}${unnamed.length > 3 ? '…' : ''}`}</Text></View> : null}{warn && !hasInput(s) ? <View accessibilityRole="alert" style={{ paddingVertical: 10, paddingHorizontal: 14, borderRadius: 14, backgroundColor: '#FEF3F2', borderWidth: 1, borderColor: '#FECDCA' }}><Text style={{ fontFamily: F.semibold, fontSize: 13, color: '#B42318' }}>Add at least one product you use, or skip the steps you don’t do.</Text></View> : null}<Btn glow={allDone && !unnamed.length} disabled={false} label={nextArea ? `Next: ${areaLabel(nextArea).toLowerCase()} routine` : 'Find my gaps'} onPress={() => (nextArea ? router.push({ pathname: '/routine/build', params: { area: nextArea } }) : findGaps())} /></View>}>
       {/* Routine section: my routine, saved ones, Moi's and trending, and every beauty category. Always shown. */}
       <RoutineTabs active="mine" /><CategoryTabs mode="build" active={area} working={workingAreas(s)} />
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
-        <View style={{ flex: 1 }}><Heading title={`${s.mode === 'new' ? 'Your new' : 'Your'} ${area === 'hair' ? 'hair' : areaLabel(area).toLowerCase()} routine`} sub={s.mode === 'new' ? 'Steps your answers need. Add or skip each.' : 'Find what’s missing in 2 steps. Brands are optional.'} /></View>
+        <View style={{ flex: 1 }}><Heading title={`${s.mode === 'new' ? 'Your new' : 'Your'} ${area === 'hair' ? 'hair' : areaLabel(area).toLowerCase()} routine`} sub={s.mode === 'new' ? 'Steps your answers need. Add or skip each.' : 'Find what’s missing in 2 steps.'} /></View>
         <ShareMyRoutine s={s} />
       </View>
       {/* Building toward a look: keep it in view, one tap back to Moi's answer. */}
@@ -272,7 +287,7 @@ export default function Build() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 14 }}>
           <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: '#9E3550', alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontFamily: F.bold, fontSize: 13, color: '#FFF' }}>1</Text></View>
-            <Text style={{ fontFamily: F.semibold, fontSize: 15, color: C.ink, flexShrink: 1 }}>{view === 'Quick add' ? 'Tap what you use' : 'Put your steps in order'}</Text>
+            <Text style={{ fontFamily: F.semibold, fontSize: 15, color: C.ink, flexShrink: 1 }}>{view === 'Quick add' ? 'Tap and name what you use' : 'Put your steps in order'}</Text>
           </View>
           <Pressable onPress={() => setView(v => (v === 'Quick add' ? 'In order' : 'Quick add'))} accessibilityRole="button" hitSlop={6}
             style={({ hovered, pressed, focused }: any) => ({ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, backgroundColor: pressed ? 'rgba(17,17,20,0.08)' : hovered ? 'rgba(17,17,20,0.05)' : 'transparent', ...(focused ? ({ outlineStyle: 'solid', outlineWidth: 2, outlineColor: '#5F4FC4' } as object) : {}) })}>
@@ -281,8 +296,8 @@ export default function Build() {
         </View>
         {body}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 18 }}>
-          <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: shownSteps.some(x => x.item) ? '#9E3550' : 'rgba(17,17,20,0.15)', alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontFamily: F.bold, fontSize: 13, color: '#FFF' }}>2</Text></View>
-          <Text style={{ fontFamily: F.semibold, fontSize: 15, color: shownSteps.some(x => x.item) ? C.ink : '#8A8DA0', flexShrink: 1 }}>{shownSteps.some(x => x.item) ? `${shownSteps.filter(x => x.item).length} added. Tap Find my gaps` : 'Then tap Find my gaps'}</Text>
+          <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: used.length && !unnamed.length ? '#9E3550' : 'rgba(17,17,20,0.15)', alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontFamily: F.bold, fontSize: 13, color: '#FFF' }}>2</Text></View>
+          <Text style={{ fontFamily: F.semibold, fontSize: 15, color: used.length ? C.ink : '#8A8DA0', flexShrink: 1 }}>{!used.length ? 'Then tap Find my gaps' : unnamed.length ? `Name ${unnamed.length} more, then Find my gaps` : `${used.length} named. Tap Find my gaps`}</Text>
         </View>
       </Panel>
       <PickerSheet step={openStep} onClose={() => setOpen(null)}

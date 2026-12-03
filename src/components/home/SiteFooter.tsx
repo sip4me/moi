@@ -4,7 +4,7 @@ import { Linking, Pressable, Text, View } from 'react-native';
 import { Logo } from '../ui';
 import { haptic } from '../../lib/haptics';
 import { F } from '../../theme';
-import { go, INK, ring, useSiteWide } from './Site';
+import { DISCORD_URL, go, INK, ring, useSiteWide } from './Site';
 
 /** usemoi.com footer: the Moi wordmark and line, then Product, Contact and Policies links, grouped the same way as the top bar. */
 const COLS: { title: string; links: { label: string; to: string }[] }[] = [
@@ -17,6 +17,7 @@ const COLS: { title: string; links: { label: string; to: string }[] }[] = [
   { title: 'CONTACT', links: [
     { label: 'Help & support', to: '/faq' },
     { label: 'Contact us', to: 'mailto:hello@usemoi.com' },
+    ...(DISCORD_URL ? [{ label: 'Community (Discord)', to: DISCORD_URL }] : []),
     { label: 'Your plan', to: '/routine/plans' },
     { label: 'Your profile', to: '/routine/profile' },
   ] },
@@ -30,6 +31,7 @@ const COLS: { title: string; links: { label: string; to: string }[] }[] = [
 const open = (to: string) => {
   haptic('select');
   if (to.startsWith('mailto:')) { Linking.openURL(to); return; }
+  if (/^https?:/.test(to)) { go(to); return; }
   if (to.startsWith('/#')) { go(to); return; }
   if (to.includes('#') && typeof window !== 'undefined') { window.location.assign(to); return; }
   router.push(to as any);

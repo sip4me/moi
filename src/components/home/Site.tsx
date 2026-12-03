@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import React, { useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Linking, Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BrandText, Logo } from '../ui';
@@ -15,14 +15,19 @@ export const INK = '#2A2F45';
 export const WINE = '#9E3550';
 export const useSiteWide = () => useWindowDimensions().width >= 900;
 
+/** Moi's Discord invite (set EXPO_PUBLIC_DISCORD_URL). The Community link shows once it's set. */
+export const DISCORD_URL = process.env.EXPO_PUBLIC_DISCORD_URL ?? '';
 export const SITE_LINKS: { label: string; href: string }[] = [
   { label: 'How it works', href: '/#how-it-works' },
   { label: 'Pricing', href: '/#pricing' },
   { label: 'FAQ', href: '/#faq' },
+  ...(DISCORD_URL ? [{ label: 'Community', href: DISCORD_URL }] : []),
 ];
 
 export const go = (href: string) => {
   haptic();
+  // Outside links (the Discord) open in a new tab, so the site stays open.
+  if (/^https?:/.test(href)) { if (typeof window !== 'undefined') window.open(href, '_blank', 'noopener'); else Linking.openURL(href); return; }
   if (href.startsWith('/#')) {
     // On the home page the links scroll to their section; from any other page they open the home page there.
     const id = href.slice(2);
