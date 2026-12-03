@@ -4,7 +4,7 @@ import { Linking, Pressable, Text, View } from 'react-native';
 import { Logo } from '../ui';
 import { haptic } from '../../lib/haptics';
 import { F } from '../../theme';
-import { go, INK, useSiteWide } from './Site';
+import { go, INK, ring, useSiteWide } from './Site';
 
 /** usemoi.com footer: the Moi wordmark and line, then Product, Contact and Policies links, grouped the same way as the top bar. */
 const COLS: { title: string; links: { label: string; to: string }[] }[] = [
@@ -37,14 +37,12 @@ const open = (to: string) => {
 
 export function SiteFooter() {
   const wide = useSiteWide();
-  const ring = (f?: boolean) => (f ? ({ outlineStyle: 'solid', outlineWidth: 2, outlineColor: '#5F4FC4', outlineOffset: 2 } as object) : {});
   return (
     <View accessibilityRole="contentinfo" style={{ width: '100%', maxWidth: 1300, alignSelf: 'center', paddingHorizontal: wide ? 70 : 20, marginTop: wide ? 110 : 64 }}>
       <View style={{ borderRadius: 32, padding: wide ? 48 : 26, backgroundColor: 'rgba(255,255,255,0.55)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.85)' }}>
         <View style={{ flexDirection: wide ? 'row' : 'column', justifyContent: 'space-between', gap: wide ? 40 : 32 }}>
-          <View style={{ maxWidth: 420, gap: 14 }}>
+          <View>
             <Logo size={wide ? 40 : 34} color="#111114" />
-            <Text style={{ fontFamily: F.regular, fontSize: 16, lineHeight: 24, color: '#4A4F63' }}>Your personal beauty analyst. Moi builds the routine that fits your hair, skin and budget.</Text>
           </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: wide ? 64 : 28 }}>
             {COLS.map(c => (

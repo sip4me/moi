@@ -45,7 +45,7 @@ if (typeof window !== 'undefined') {
   window.addEventListener('keydown', e => { if (e.key === 'Tab') keyboard = true; }, true);
   window.addEventListener('pointerdown', () => { keyboard = false; }, true);
 }
-const ring = (focused?: boolean) => (focused && keyboard ? ({ outlineStyle: 'solid', outlineWidth: 2, outlineColor: '#5F4FC4', outlineOffset: 2 } as object) : {});
+export const ring = (focused?: boolean) => (focused && keyboard ? ({ outlineStyle: 'solid', outlineWidth: 2, outlineColor: '#5F4FC4', outlineOffset: 2 } as object) : {});
 
 /** The silver key: the same chrome as the chat send button. */
 export function Key({ label, onPress, height = 46, wide, disabled, chevron }: { label: string; onPress: () => void; height?: number; wide?: boolean; disabled?: boolean; chevron?: boolean }) {

@@ -58,8 +58,8 @@ export default function Faq() {
                   <Pressable onPress={() => toggle(f.id)} accessibilityRole="button" accessibilityState={{ expanded: on }} accessibilityLabel={f.q}
                     style={({ hovered, pressed, focused }: any) => ({ flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: wide ? 26 : 20, paddingHorizontal: wide ? 28 : 20, borderRadius: 22, backgroundColor: pressed ? 'rgba(31,63,168,0.05)' : hovered ? 'rgba(31,63,168,0.025)' : 'transparent', ...ring(focused) })}>
                     <Text style={{ flex: 1, fontFamily: SANS, fontWeight: '700', fontSize: wide ? 20 : 17, lineHeight: wide ? 26 : 23, color: INK }}>{f.q}</Text>
-                    <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? BLUE : '#FFFFFF', borderWidth: 1, borderColor: on ? BLUE : 'rgba(20,20,19,0.10)', shadowColor: '#000', shadowOpacity: on ? 0 : 0.08, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, transform: [{ rotate: on ? '45deg' : '0deg' }] }}>
-                      <Svg width={14} height={14} viewBox="0 0 14 14"><Path d="M7 1v12M1 7h12" stroke={on ? '#FFFFFF' : BLUE} strokeWidth={2.2} strokeLinecap="round" /></Svg>
+                    <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? BLUE : '#FFFFFF', borderWidth: 1, borderColor: on ? BLUE : 'rgba(20,20,19,0.10)', shadowColor: '#000', shadowOpacity: on ? 0 : 0.08, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, transform: [{ rotate: on ? '180deg' : '0deg' }] }}>
+                      <Svg width={14} height={14} viewBox="0 0 14 14"><Path d="M3 5.5l4 4 4-4" stroke={on ? '#FFFFFF' : BLUE} strokeWidth={2.2} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
                     </View>
                   </Pressable>
                   {on ? (
