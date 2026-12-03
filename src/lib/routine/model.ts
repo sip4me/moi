@@ -172,13 +172,30 @@ export const CATEGORY_ICON: Record<string, string> = {
   wide_tooth_comb: 'detangle', wet_brush: 'detangle', satin_pillowcase: 'pillowcase', bonnet: 'satin', microfiber_towel: 'rinse',
   swim_cap: 'swim_prep', scrunchie_soft: 'soft_ties', scalp_massager: 'scalp_massage',
   cleanser: 'gentle_wash', toner: 'drop', serum: 'drop', moisturizer: 'leave_in', spf: 'sun_cover', retinoid: 'wind_down', exfoliant: 'scalp_scrub',
-  acne: 'tea_tree', eye_cream: 'calm', face_mask: 'deep_condition', lip_balm: 'calm',
-  makeup_remover: 'rinse', primer: 'mirror', foundation: 'mirror', concealer: 'mirror', powder: 'mirror', blush: 'style_glass', bronzer: 'style_glass',
-  highlighter: 'style_glass', brows: 'cat_style', mascara: 'cat_style', eyeliner: 'cat_style', eyeshadow: 'cat_style', lips: 'cat_style', lip_gloss: 'cat_style',
-  setting_spray: 'drop', nails: 'cat_style',
+  acne: 'tea_tree', eye_cream: 'deep_condition', face_mask: 'deep_condition', lip_balm: 'mk_lip_gloss',
+  makeup_remover: 'rinse', primer: 'mk_primer', foundation: 'mk_foundation', concealer: 'mk_concealer', powder: 'mk_powder', blush: 'mk_blush', bronzer: 'mk_bronzer',
+  highlighter: 'mk_highlighter', brows: 'mk_brows', mascara: 'mk_mascara', eyeliner: 'mk_eyeliner', eyeshadow: 'mk_eyeshadow', lips: 'mk_lipstick', lip_gloss: 'mk_lip_gloss',
+  setting_spray: 'mk_setting_spray', nails: 'mk_nail_polish', fragrance: 'mk_perfume', perfume: 'mk_perfume',
   body_wash: 'care_shower', body_scrub: 'scalp_scrub', body_lotion: 'leave_in', body_oil: 'ends_oil', deodorant: 'cat_care', body_spf: 'sun_cover',
   hand_cream: 'leave_in', foot_care: 'cat_care',
 };
+/** What a pick is, read from its step and name ("Eyeliner", "Glossier Lash Slick"), most specific words first.
+ *  Used so a product's picture always matches what it is, even when the category it came with is missing or off. */
+const CATEGORY_WORDS: [RegExp, string][] = [
+  [/eye ?liner|kohl|liquid liner|gel liner/i, 'eyeliner'], [/mascara|lash/i, 'mascara'], [/brow/i, 'brows'], [/eye ?shadow|palette/i, 'eyeshadow'],
+  [/lip ?(gloss|oil)|gloss/i, 'lip_gloss'], [/lip ?balm|lip mask|lip treatment/i, 'lip_balm'], [/lip ?(stick|liner|tint|stain|colou?r)|lipstick|lip pencil/i, 'lips'],
+  [/blush|cheek/i, 'blush'], [/bronzer|contour/i, 'bronzer'], [/highlight|illuminat/i, 'highlighter'],
+  [/concealer/i, 'concealer'], [/foundation|skin tint|tinted moisturi[sz]er|bb cream|cc cream/i, 'foundation'], [/setting spray|fixing spray/i, 'setting_spray'],
+  [/primer/i, 'primer'], [/powder/i, 'powder'], [/nail|polish|lacquer/i, 'nails'], [/perfume|parfum|eau de|fragrance|cologne|body mist/i, 'fragrance'],
+  [/sunscreen|spf/i, 'spf'], [/retinol|retinoid|retinal/i, 'retinoid'], [/serum/i, 'serum'], [/toner|essence/i, 'toner'], [/cleans/i, 'cleanser'], [/moisturi[sz]er|face cream/i, 'moisturizer'],
+  [/heat protect/i, 'heat_protectant'], [/dry shampoo/i, 'dry_shampoo'], [/shampoo/i, 'shampoo'], [/conditioner/i, 'conditioner'], [/leave-?in/i, 'leave_in'],
+  [/hair ?(dryer|brush)|blow ?dr|straightener|flat iron|curl(ing)? (iron|wand)|wide.tooth comb/i, 'blow_dryer'],
+];
+export function categoryFromText(...texts: (string | null | undefined)[]): string | null {
+  const t = texts.filter(Boolean).join(' ');
+  for (const [re, cat] of CATEGORY_WORDS) if (re.test(t)) return cat;
+  return null;
+}
 export const OCCASION_ICON: Record<string, string> = { Swimming: 'swim_prep', Gym: 'dry_shampoo', Sleep: 'pillowcase', Event: 'style_blowout', Travel: 'drop', Beach: 'sun_cover', 'Protective style': 'style_braids' };
 export const TOOL_KINDS = new Set(['flat_iron', 'blow_dryer', 'diffuser', 'curling_iron', 'fine_comb', 'wide_tooth_comb', 'wet_brush', 'satin_pillowcase', 'bonnet', 'microfiber_towel', 'swim_cap', 'scrunchie_soft', 'scalp_massager']);
 
@@ -252,7 +269,7 @@ AsyncStorage.getItem(KEY).then(v => { if (v) { try { const raw0 = JSON.parse(v);
       // A held routine (left the paywall) is kept for 7 days, then starts fresh. Nothing else expires.
       const expired = !raw0.testUnlock && raw0.heldUntil && Date.now() > raw0.heldUntil;
       if (expired) { AsyncStorage.removeItem(CHAT_KEY).catch(() => {}); }
-      const raw = (raw0.saved || raw0.testUnlock) && !expired ? raw0 : { v: 2, welcomed: raw0.welcomed, menuSeen: raw0.menuSeen, readyAsked: raw0.readyAsked, readyHour: raw0.readyHour }; const saved = { ...initial(), ...raw }; const clean = (st: Step[] = []) => st.map(x => ({ ...x, when: undefined, label: x.label === 'Cleanse' ? 'Shampoo' : x.label }));
+      const raw = (raw0.saved || raw0.testUnlock) && !expired ? raw0 : { v: 2, welcomed: raw0.welcomed, menuSeen: raw0.menuSeen, readyAsked: raw0.readyAsked, readyHour: raw0.readyHour, ...kept(raw0) }; const saved = { ...initial(), ...raw }; const clean = (st: Step[] = []) => st.map(x => ({ ...x, when: undefined, label: x.label === 'Cleanse' ? 'Shampoo' : x.label }));
       // Before v2, "Build me a new one" pre-filled steps with products nobody logged: clear those so
       // checkmarks only ever mean "I added this".
       const autoFilled = !raw.v && !!raw.built;
@@ -264,11 +281,23 @@ export function setRoutine(fn: (s: RoutineState) => RoutineState) {
   emit();
   if (saveT) clearTimeout(saveT);
   // Unsaved work stays in memory only; just the 'seen it' flags are written.
-  saveT = setTimeout(() => { AsyncStorage.setItem(KEY, JSON.stringify(state.saved || state.testUnlock ? state : { v: 2, welcomed: state.welcomed, menuSeen: state.menuSeen, readyAsked: state.readyAsked, readyHour: state.readyHour })).catch(() => {}); }, 250);
+  saveT = setTimeout(() => { AsyncStorage.setItem(KEY, JSON.stringify(state.saved || state.testUnlock ? state : { v: 2, welcomed: state.welcomed, menuSeen: state.menuSeen, readyAsked: state.readyAsked, readyHour: state.readyHour, ...kept(state) })).catch(() => {}); }, 250);
 }
 export const resetRoutine = () => setRoutine(() => initial());
 /** The look they're working on, in a few words: what Moi read from their photo, or what they typed. */
 export const lookTitle = (s: RoutineState) => (s.lookRead?.name || s.lookText || '').trim().replace(/\s+/g, ' ').slice(0, 60);
+/** Kept on this device even before an account: their onboarding answers (shown on the profile), plan, look and streak. */
+function kept(x: any) {
+  const prefs = Object.fromEntries(Object.entries(x?.prefs ?? {}).filter(([k]) => k.startsWith('onb_')));
+  return {
+    ...(Object.keys(prefs).length ? { prefs } : {}),
+    ...(x?.areas?.length ? { areas: x.areas } : {}),
+    ...(x?.hair?.budget ? { hair: { ...initial().hair, budget: x.hair.budget } } : {}),
+    ...(x?.me?.shades?.length ? { me: { shades: x.me.shades } } : {}),
+    ...(x?.plan ? { plan: x.plan } : {}), ...(x?.theme ? { theme: x.theme } : {}), ...(x?.streak ? { streak: x.streak } : {}),
+  };
+}
+
 /** The routine right now (outside React), e.g. just after an answer was saved. */
 export const getRoutine = () => state;
 export function useRoutine() {
