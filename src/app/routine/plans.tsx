@@ -23,7 +23,7 @@ import { C, F } from '../../theme';
 
 const crown = require('../../../assets/crown-pink.png');
 
-/** Moi Routine paywall: the full product database and picks. Yearly $38 (first 1,000 keep database access for life), monthly $3 at launch, then $6. */
+/** Moi Routine paywall: the full product database and picks. Yearly $38 (first 1,000 keep database access for life), monthly $6. */
 export default function Plans() {
   const { status, plan: lastPlan, want, from } = useLocalSearchParams<{ status?: string; plan?: string; want?: string; from?: string }>();
   // Skipped the questions: offer a way back to the first one.
@@ -198,7 +198,7 @@ export default function Plans() {
   });
   if (stage === 'won' && won) {
     const base = ROUTINE_PLANS[offer.open ? pick : 'routine_standard'];
-    const cents = { routine_monthly: 300, routine_founder: 3800, routine_yearly: 3800, routine_standard: 600 }[offer.open ? pick : 'routine_standard'];
+    const cents = { routine_monthly: 600, routine_founder: 3800, routine_yearly: 3800, routine_standard: 600 }[offer.open ? pick : 'routine_standard'];
     const now = `$${((cents * (100 - won)) / 10000).toFixed(2)}`;
     return result({
       art: <View style={{ paddingHorizontal: 18, paddingVertical: 10, borderRadius: 16, backgroundColor: '#111114' }}><Text style={{ fontFamily: F.semibold, fontWeight: '600', letterSpacing: -0.6, fontSize: 34, color: '#F0A6BE' }}>{`${won}% OFF`}</Text></View>,

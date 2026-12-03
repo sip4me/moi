@@ -75,7 +75,6 @@ export function PricingSection({ initial = 1, top, simple }: { initial?: 0 | 1 |
   const offer = useOffer();
   const f = useFounding();
   const founding = f?.open ?? true;
-  const launch = offer.open;
   const [pick, setPick] = React.useState<0 | 1 | 2>(initial);
   const [busy, setBusy] = React.useState(false);
   const [err, setErr] = React.useState('');
@@ -85,7 +84,7 @@ export function PricingSection({ initial = 1, top, simple }: { initial?: 0 | 1 |
     if (pick === 0) { setRoutine(r => ({ ...r, plan: 'free', menuSeen: false, saved: true })); router.replace('/routine/chat'); return; }
     setBusy(true);
     try {
-      const r = await checkoutRoutine(pick === 2 ? 'routine_founder' : launch ? 'routine_monthly' : 'routine_standard');
+      const r = await checkoutRoutine(pick === 2 ? 'routine_founder' : 'routine_standard');
       if (r === 'test') { setRoutine(x => ({ ...x, plan: 'royal' })); router.push({ pathname: '/routine/plans', params: { status: 'success' } }); }
     } catch { setErr('Checkout couldn’t open. Check your connection and try again.'); }
     setBusy(false);
@@ -93,13 +92,13 @@ export function PricingSection({ initial = 1, top, simple }: { initial?: 0 | 1 |
   const choose = (i: 0 | 1 | 2) => { haptic('select'); setPick(i); };
   // Short on purpose: one line per plan, at most three things it includes.
   const plans = [
-    { name: 'Free trial', line: '4 messages and 1 scan', price: '$0', per: '', to: '/routine/chat',
+    { name: 'Free trial', line: '4 messages and 1 scan', price: '$0', per: '', was: undefined as string | undefined, to: '/routine/chat',
       has: ['4 messages with Moi', '1 scan of your face or a product'], not: ['Unlimited messages and scans'],
       terms: [<Text key="b" style={{ fontFamily: F.semibold, color: '#111114' }}>$0 today. </Text>, 'No card needed.'] },
-    { name: 'Royal', line: 'Unlimited messages', price: launch ? '$3' : '$6', was: launch ? '$6' : undefined, per: '/mo', badge: launch ? 'LAUNCH OFFER' : undefined, to: '/routine/plans',
+    { name: 'Royal', line: 'Unlimited messages', price: '$6', per: '/mo', to: '/routine/plans',
       has: ['Unlimited messages and scans', 'Every gap in your routine and its fix', 'Picks matched to you'], not: [],
-      terms: [<Text key="b" style={{ fontFamily: F.semibold, color: '#111114' }}>{launch ? '$3 a month' : '$6 a month'}</Text>, launch ? ' at the launch price. Cancel anytime.' : '. Cancel anytime.'] },
-    { name: 'Royal Yearly', line: '$38 a year', price: '$3.17', per: '/mo', badge: launch ? undefined : 'BEST VALUE', to: '/routine/plans?want=routine_founder',
+      terms: [<Text key="b" style={{ fontFamily: F.semibold, color: '#111114' }}>$6 a month.</Text>, ' Cancel anytime.'] },
+    { name: 'Royal Yearly', line: '$38 a year', price: '$3.17', per: '/mo', badge: 'BEST VALUE', to: '/routine/plans?want=routine_founder',
       has: ['Everything in Royal', 'Save 47% on the $6 monthly price', ...(founding ? ['Database access for life (first 1,000)'] : [])], not: [],
       terms: [<Text key="b" style={{ fontFamily: F.semibold, color: '#111114' }}>$38 a year.</Text>, ' Cancel anytime.'] },
   ];

@@ -1,6 +1,6 @@
 // Starts a Stripe Checkout for Moi's subscription: 3-day free trial, then the chosen plan.
 // Prices are looked up by lookup key, so no IDs live in code: moi_monthly, moi_yearly, moi_yearly_offer (tracker);
-// routine_monthly ($3/month), routine_founder ($38/year, founding offer with lifetime database access) and
+// routine_monthly ($6/month), routine_founder ($38/year, founding offer with lifetime database access) and
 // routine_yearly ($38/year, once the 1,000 founding spots are gone) and routine_standard ($6/month, the regular
 // price after the 3-day launch offer) for Moi Routine. Routine plans have no trial.
 // Without STRIPE_SECRET_KEY it answers { configured: false } and the app keeps its test-build behaviour.
@@ -12,7 +12,7 @@ const PLANS = new Set(['moi_monthly', 'moi_yearly', 'moi_yearly_offer', 'routine
 const TRIAL_DAYS = 3;
 const TAX_CODE = 'txcd_10103000'; // Software as a Service (SaaS) - personal use
 const ROUTINE_PRICES: Record<string, { cents: number; interval: 'month' | 'year'; name: string }> = {
-  routine_monthly: { cents: 300, interval: 'month', name: 'Moi Royal · Monthly' },
+  routine_monthly: { cents: 600, interval: 'month', name: 'Moi Royal · Monthly' },
   routine_founder: { cents: 3800, interval: 'year', name: 'Moi Royal · Founding yearly' },
   routine_yearly: { cents: 3800, interval: 'year', name: 'Moi Royal · Yearly' },
   routine_standard: { cents: 600, interval: 'month', name: 'Moi Royal · Unlimited monthly' },
