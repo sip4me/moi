@@ -49,6 +49,28 @@ const NAV = [
   { key: 'tracker', label: 'Routine tracker', icon: 'goal_target', href: 'tracker' },
 ] as const;
 
+const MENU_ICON: Record<string, string> = {
+  profile: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20a7.5 7.5 0 0 1 15 0',
+  build: 'M12 3.5l1.9 4.6 4.6 1.9-4.6 1.9L12 16.5l-1.9-4.6L5.5 10l4.6-1.9zM18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z',
+  gaps: 'M4 20V10M10 20V4M16 20v-7M21 20H3',
+  shop: 'M6 8h12l-1 12H7zM9 8V6.5a3 3 0 0 1 6 0V8',
+  scan: 'M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  goals: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5.5M12 7.5h.01',
+  plans: 'M4 18h16M5 18 3.5 8.5l5 4L12 6l3.5 6.5 5-4L19 18',
+  tracker: 'M5 6.5h14v13H5zM5 10.5h14M9 4v4M15 4v4M9 14.5l2 2 4-4',
+  skin: 'M12 3.5s6 6.4 6 10.5a6 6 0 0 1-12 0c0-4.1 6-10.5 6-10.5z',
+  makeup: 'M9 21h6v-8H9zM9.5 13V8.5L14.5 5v8',
+  hair: 'M6 4.5v15M6 7.5h5M6 11h5M6 14.5h5M6 18h5M15 4.5c2.5 3 2.5 12 0 15',
+  fragrance: 'M7.5 9.5h9v10.5h-9zM10 9.5V7h4v2.5M11 7V4.5h2V7',
+  body: 'M3.5 12h17v2a5 5 0 0 1-5 5h-7a5 5 0 0 1-5-5zM6 12V6a2 2 0 0 1 4 0M7 19l-1 2M17 19l1 2',
+  tools: 'M4.5 19.5 14 10M14 4.5V6M18 6l-1 1M19.5 10H18M14 10l1.5-1.5',
+  wellness: 'M5 19C5 10 10 5 19 5c0 9-5 14-14 14zM5 19l7-7',
+  chat: 'M4 5.5h16v10H10l-4.5 3.5V15.5H4z',
+};
+function MenuIco({ name, on }: { name: string; on?: boolean }) {
+  return <Svg width={22} height={22} viewBox="0 0 24 24" accessibilityElementsHidden importantForAccessibility="no"><Path d={MENU_ICON[name] ?? ''} stroke={on ? C.ink : '#3A3D47'} strokeWidth={on ? 2.1 : 1.8} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>;
+}
+
 const FOCUS_RING = { outlineStyle: 'solid', outlineWidth: 2, outlineColor: '#5F4FC4', outlineOffset: 2 } as any;
 // Beauty sections in the menu, each marked started or not started.
 const SECTIONS: { key: string; label: string; area?: Area; chat?: string }[] = [
@@ -140,8 +162,9 @@ function Menu({ open, onClose, active }: { open: boolean; onClose: () => void; a
   const navRow = (n: (typeof NAV)[number]) => {
     const on = n.key === active;
     return (
-      <Pressable key={n.key} onPress={() => { haptic('select'); onClose(); if (IN_CHAT[n.key]) openInChat(IN_CHAT[n.key], path); else go(n.href); }} style={({ pressed, hovered }: PS) => [st.nav, on && st.navOn, n.key === 'tracker' && st.navAddon, hovered && { ...HOVER_RIM, backgroundColor: on ? '#EDEEF0' : '#E6E8EB' }, pressed && { opacity: 0.7 }]}>
-        <Image source={n.icon === 'crown' ? CROWN_ART : n.icon === 'avatar' ? AVATAR_ART : icon3d(n.icon)} resizeMode="contain" style={{ width: 26, height: 26, opacity: on ? 1 : 0.75 }} />
+      <Pressable key={n.key} onPress={() => { haptic('select'); onClose(); if (IN_CHAT[n.key]) openInChat(IN_CHAT[n.key], path); else go(n.href); }} accessibilityRole="button" accessibilityLabel={n.label} accessibilityState={{ selected: on }}
+        style={({ pressed, hovered, focused }: any) => [st.nav, on && st.navOn, hovered && { ...HOVER_RIM, backgroundColor: on ? '#EDEEF0' : '#E6E8EB' }, pressed && { opacity: 0.7, transform: [{ scale: 0.98 }] }, focused && FOCUS_RING]}>
+        <MenuIco name={n.key} on={on} />
         <Text style={[st.navText, on && { fontFamily: F.semibold, color: C.ink }]}>{n.label}</Text>
       </Pressable>
     );
@@ -154,19 +177,19 @@ function Menu({ open, onClose, active }: { open: boolean; onClose: () => void; a
           <Pressable onPress={() => {}} style={{ flex: 1, gap: 4 }}>
             <View style={[st.brand, { paddingBottom: 20 }]}><Image source={crownImg} style={{ width: 24, height: 24 }} /><Text style={st.brandText}>Moi Routine</Text></View>
             <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
-              <View style={st.menuGroup}>{navRow(NAV.find(n => n.key === 'profile')!)}</View>
-              <Text style={st.menuHead}>Explore</Text>
-              <View style={st.menuGroup}>{(['build', 'shop', 'scan'] as const).map(k => navRow(NAV.find(n => n.key === k)!))}</View>
+              <View style={st.menuGroup}>{(['profile', 'goals'] as const).map(k => navRow(NAV.find(n => n.key === k)!))}</View>
+              <Text style={st.menuHead}>Your routine</Text>
+              <View style={st.menuGroup}>{(['build', 'gaps', 'scan', 'shop'] as const).map(k => navRow(NAV.find(n => n.key === k)!))}</View>
               <Text style={st.menuHead}>Beauty</Text>
               <View style={st.menuGroup}>
               {SECTIONS.map(c => {
                 const started = !!c.area && working.includes(c.area);
                 return (
                   <Pressable key={c.key} onPress={() => openSection(c)} accessibilityRole="button" accessibilityLabel={`${c.label}, ${started ? 'started' : 'not started'}`}
-                    style={({ pressed, hovered, focused }: any) => [st.nav, { paddingVertical: 9 }, hovered && { ...HOVER_RIM, backgroundColor: '#E6E8EB' }, pressed && { opacity: 0.7 }, focused && FOCUS_RING]}>
-                    <View style={{ width: 8, height: 8, borderRadius: 4, marginHorizontal: 9, backgroundColor: started ? '#5F4FC4' : 'transparent', borderWidth: started ? 0 : 1.5, borderColor: 'rgba(17,17,20,0.25)' }} />
+                    style={({ pressed, hovered, focused }: any) => [st.nav, hovered && { ...HOVER_RIM, backgroundColor: '#E6E8EB' }, pressed && { opacity: 0.7 }, focused && FOCUS_RING]}>
+                    <MenuIco name={c.key} />
                     <Text style={[st.navText, { flex: 1 }, started && { color: C.ink }]}>{c.label}</Text>
-                    <Text style={{ fontFamily: F.medium, fontSize: 11.5, color: started ? '#5F4FC4' : '#9A9CA6' }}>{started ? 'Started' : 'Not started'}</Text>
+                    {started ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#5F4FC4' }} /><Text style={{ fontFamily: F.medium, fontSize: 11.5, color: '#5F4FC4' }}>Started</Text></View> : null}
                   </Pressable>
                 );
               })}
@@ -174,12 +197,13 @@ function Menu({ open, onClose, active }: { open: boolean; onClose: () => void; a
               {recents.length ? <Text style={st.menuHead}>Recents</Text> : null}
               {recents.length ? <View style={st.menuGroup}>{recents.map((t, i) => (
                 <Pressable key={i} onPress={() => { haptic('select'); onClose(); router.navigate('/routine/chat'); }} accessibilityRole="button" accessibilityLabel={`Recent: ${t}`}
-                  style={({ pressed, hovered, focused }: any) => [st.nav, { paddingVertical: 9 }, hovered && { ...HOVER_RIM, backgroundColor: '#E6E8EB' }, pressed && { opacity: 0.7 }, focused && FOCUS_RING]}>
-                  <Text numberOfLines={1} style={[st.navText, { flex: 1, fontSize: 14 }]}>{t}</Text>
+                  style={({ pressed, hovered, focused }: any) => [st.nav, hovered && { ...HOVER_RIM, backgroundColor: '#E6E8EB' }, pressed && { opacity: 0.7 }, focused && FOCUS_RING]}>
+                  <MenuIco name="chat" />
+                  <Text numberOfLines={1} style={[st.navText, { flex: 1, fontSize: 14.5 }]}>{t}</Text>
                 </Pressable>
               ))}</View> : null}
-              <Text style={st.menuHead}>More</Text>
-              <View style={st.menuGroup}>{NAV.filter(n => ['gaps', 'goals', 'plans', 'tracker'].includes(n.key)).map(navRow)}</View>
+              <View style={{ height: 1, backgroundColor: 'rgba(17,17,20,0.10)', marginHorizontal: 12, marginTop: 22, marginBottom: 10 }} />
+              <View style={st.menuGroup}>{(['plans', 'tracker'] as const).map(k => navRow(NAV.find(n => n.key === k)!))}</View>
             </ScrollView>
           </Pressable>
         </Animated.View>
@@ -1113,10 +1137,10 @@ export const st = StyleSheet.create({
   sidebar: { width: 248, backgroundColor: '#F1F3F5', paddingHorizontal: 18, paddingVertical: 28, gap: 4 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, paddingBottom: 24 },
   brandText: { fontFamily: F.semibold, fontSize: 17, color: C.ink },
-  nav: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, height: 44, borderRadius: 14, borderWidth: 1.5, borderColor: 'transparent' },
+  nav: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 12, height: 48, borderRadius: 14, borderWidth: 1.5, borderColor: 'transparent' },
   navOn: { backgroundColor: '#fff' },
   navAddon: { marginTop: 12, borderTopWidth: 1, borderTopColor: '#E3E5E8', borderTopLeftRadius: 0, borderTopRightRadius: 0, paddingTop: 12, height: 56 },
-  navText: { fontFamily: F.medium, fontSize: 15, color: C.gray2 },
+  navText: { fontFamily: F.medium, fontSize: 16, color: '#2A2D36' },
   side: { width: 320, flexGrow: 0, backgroundColor: 'transparent' },
   mHeader: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, height: 52 },
   topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingTop: 12, paddingBottom: 4, minHeight: 60 },

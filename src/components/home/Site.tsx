@@ -145,10 +145,17 @@ export function SiteNav({ current }: { current?: string }) {
 /** A page section as its own soft, rounded panel, with room to breathe at the edges (after the reference). */
 export function Panel({ id, first, children }: { id?: string; first?: boolean; children: React.ReactNode }) {
   const wide = useSiteWide();
+  const r = wide ? 64 : 36;
   return (
     <View nativeID={id} style={{ width: '100%', maxWidth: 1500, alignSelf: 'center', paddingHorizontal: wide ? 32 : 8, marginTop: first ? (wide ? 12 : 6) : (wide ? 40 : 18) }}>
-      <View style={{ borderRadius: wide ? 64 : 36, backgroundColor: 'rgba(255,255,255,0.42)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.85)', paddingVertical: wide ? 72 : 36,
-        shadowColor: '#2A2F45', shadowOpacity: 0.07, shadowRadius: 40, shadowOffset: { width: 0, height: 18 } }}>
+      {/* No box: just a hairline arc over the top of each section, its sides fading out as they curve down. */}
+      {first ? null : (
+        <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no"
+          style={{ position: 'absolute', top: 0, left: wide ? 32 : 8, right: wide ? 32 : 8, height: r * 1.6, borderTopLeftRadius: r, borderTopRightRadius: r,
+            borderTopWidth: 1, borderLeftWidth: 1, borderRightWidth: 1, borderColor: 'rgba(17,17,20,0.13)',
+            ...({ maskImage: 'linear-gradient(to bottom, #000 0%, #000 35%, transparent 100%)', WebkitMaskImage: 'linear-gradient(to bottom, #000 0%, #000 35%, transparent 100%)' } as object) }} />
+      )}
+      <View style={{ paddingVertical: wide ? 72 : 36 }}>
         {children}
       </View>
     </View>
