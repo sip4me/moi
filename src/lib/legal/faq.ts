@@ -7,8 +7,8 @@ export const FAQ: { id: string; q: string; a: string }[] = [
   },
   {
     id: 'how-do-the-free-questions-work',
-    q: 'How do the free questions work?',
-    a: 'Everyone gets 4 free questions with Moi, plus routine building and shelf scans, with no card needed. When they run out, Moi Royal unlocks unlimited questions and every pick.',
+    q: 'What do I get for free?',
+    a: 'The Free plan gives you 4 messages with Moi and 1 scan of your face or a product, with no card needed. Moi Royal unlocks unlimited questions and every pick.',
   },
   {
     id: 'how-do-i-cancel-or-change-my-plan',

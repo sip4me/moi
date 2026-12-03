@@ -13,6 +13,7 @@ const KEY = Deno.env.get('ANTHROPIC_API_KEY');
 const MODEL = 'claude-sonnet-5-5';
 // Free chat messages per account (set FREE_CHAT_MESSAGES in Supabase secrets to change it without a deploy).
 const FREE_TOTAL = Number(Deno.env.get('FREE_CHAT_MESSAGES') ?? 4) || 4;
+const FREE_SCANS = 1;
 const ROYAL_PER_DAY = 150;
 
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' };
@@ -310,6 +311,7 @@ Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (!KEY) return json({ configured: false });
   let claimed: string | null = null;
+  let claimedKind = 'chat_free';
   let royalUser = false;
   try {
     const token = req.headers.get('Authorization')?.replace('Bearer ', '') ?? '';
@@ -333,14 +335,16 @@ Deno.serve(async req => {
     const { data: founder } = await db.from('founders').select('spot').eq('user_id', user.id).maybeSingle();
     const royal = !!founder || sub?.status === 'active' || sub?.status === 'trialing';
     royalUser = royal;
-    const limit = royal ? ROYAL_PER_DAY : FREE_TOTAL;
+    // Free plan: 4 messages, plus 1 photo scan (their face or a product) counted on its own.
+    const freeKind = photo ? 'scan_free' : 'chat_free';
+    const limit = royal ? ROYAL_PER_DAY : photo ? FREE_SCANS : FREE_TOTAL;
     const { data: used } = royal
       ? await db.rpc('claim_usage', { p_user: user.id, p_kind: 'chat', p_limit: limit })
-      : await db.rpc('claim_lifetime', { p_user: user.id, p_kind: 'chat_free', p_limit: limit });
-    if (used == null) return json({ configured: true, limited: true, limit, royal, paywall: !royal });
-    claimed = user.id;
+      : await db.rpc('claim_lifetime', { p_user: user.id, p_kind: freeKind, p_limit: limit });
+    if (used == null) return json({ configured: true, limited: true, limit, royal, paywall: !royal, scan: !!photo });
+    claimed = user.id; claimedKind = royal ? 'chat' : freeKind;
     // A free account's last message: show value now, not another question.
-    const last = !royal && (used as number) >= limit;
+    const last = !royal && !photo && (used as number) >= limit;
 
     const ctx = JSON.stringify(body.context ?? {}).slice(0, 4000);
     const sys = system(ctx);
@@ -387,7 +391,7 @@ Deno.serve(async req => {
     return json({ configured: true, text: String(reply.text ?? '').slice(0, 600), ask, save, cards, left: limit - (used as number), royal });
   } catch (e) {
     console.error(e);
-    if (claimed) await db.rpc(royalUser ? 'release_usage' : 'release_lifetime', { p_user: claimed, p_kind: royalUser ? 'chat' : 'chat_free' });
+    if (claimed) await db.rpc(royalUser ? 'release_usage' : 'release_lifetime', { p_user: claimed, p_kind: claimedKind });
     return json({ error: 'Moi couldn’t answer right now. Try again.' }, 500);
   }
 });

@@ -4,7 +4,8 @@ import { Image, Pressable, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { INK, Key, Panel, ring, SitePage, useSiteWide, WINE } from '../components/home/Site';
 import { SiteFooter } from '../components/home/SiteFooter';
-import { useFounding, useOffer } from '../lib/routine/access';
+import { checkoutRoutine, useFounding, useOffer } from '../lib/routine/access';
+import { setRoutine } from '../lib/routine/model';
 import { haptic } from '../lib/haptics';
 import { F } from '../theme';
 
@@ -69,18 +70,31 @@ function Radio({ on }: { on: boolean }) {
 
 /** Pricing (after the reference): a goal question and the three plans as a list you pick from on the left; on the right,
  *  what the picked plan includes, its sticker in the corner, one Try Moi key and the price terms in plain words. */
-export function PricingSection() {
+export function PricingSection({ initial = 1, top }: { initial?: 0 | 1 | 2; top?: React.ReactNode }) {
   const wide = useSiteWide();
   const offer = useOffer();
   const f = useFounding();
   const founding = f?.open ?? true;
   const launch = offer.open;
-  const [pick, setPick] = React.useState<0 | 1 | 2>(1);
+  const [pick, setPick] = React.useState<0 | 1 | 2>(initial);
+  const [busy, setBusy] = React.useState(false);
+  const [err, setErr] = React.useState('');
+  // Picking a plan, any plan, is what opens the chat. Free: 4 messages and 1 scan. Royal plans: Stripe checkout.
+  const go = async () => {
+    haptic(); setErr('');
+    if (pick === 0) { setRoutine(r => ({ ...r, plan: 'free' })); router.push('/routine/chat'); return; }
+    setBusy(true);
+    try {
+      const r = await checkoutRoutine(pick === 2 ? 'routine_founder' : launch ? 'routine_monthly' : 'routine_standard');
+      if (r === 'test') { setRoutine(x => ({ ...x, plan: 'royal' })); router.push({ pathname: '/routine/plans', params: { status: 'success' } }); }
+    } catch { setErr('Checkout couldn’t open. Check your connection and try again.'); }
+    setBusy(false);
+  };
   const choose = (i: 0 | 1 | 2) => { haptic('select'); setPick(i); };
   const ROYAL = ['Unlimited questions with Moi', 'Every gap in your routine and its fix', 'Picks matched to your hair, skin and budget', 'Hair scans that track change over time'];
   const plans = [
-    { name: 'Free', line: '4 questions with Moi', price: '$0', per: '', to: '/routine/chat',
-      has: ['Build your routine, step by step', 'Snap your shelf to add what you own', '4 questions with Moi'], not: ['Unlimited questions with Moi', 'Every gap and its fix'],
+    { name: 'Free', line: '4 messages and 1 scan', price: '$0', per: '', to: '/routine/chat',
+      has: ['4 messages with Moi', '1 scan of your face or a product you own', 'Build your routine, step by step'], not: ['Unlimited questions with Moi', 'Every gap and its fix'],
       terms: [<Text key="b" style={{ fontFamily: F.semibold, color: '#111114' }}>$0 today. </Text>, 'No card needed.'] },
     { name: 'Royal', line: 'Unlimited questions and picks', price: launch ? '$4' : '$10', was: launch ? '$10' : undefined, per: '/mo', badge: launch ? 'LAUNCH OFFER' : undefined, to: '/routine/plans',
       has: ROYAL, not: [],
@@ -99,6 +113,7 @@ export function PricingSection() {
         <View pointerEvents="none" style={{ position: 'absolute', top: wide ? -30 : -14, right: wide ? 0 : 4 }}>
           <Image key={pick} source={STICKERS[pick]} resizeMode="contain" style={{ width: wide ? 130 : 66, height: wide ? 112 : 58 }} accessibilityLabel={STICKER_ALT[pick]} />
         </View>
+        {top}
         <Text style={{ fontFamily: F.semibold, fontSize: 13, letterSpacing: 3, color: '#8A8DA0', textAlign: 'center', marginTop: wide ? 0 : 52 }}>PRICING</Text>
         <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: wide ? 72 : 46, lineHeight: wide ? 80 : 52, color: WINE, textAlign: 'center', marginTop: 6 }}>Pick your plan.</Text>
         <Text style={{ fontFamily: F.display, fontSize: wide ? 24 : 20, color: INK, textAlign: 'center', marginTop: 4 }}>Start free. Go Royal later.</Text>
@@ -162,7 +177,8 @@ export function PricingSection() {
                 </View>
               ))}
             </View>
-            <View style={{ marginTop: 14 }}><Key label="Try Moi" height={58} wide onPress={() => { haptic(); router.push(p.to as any); }} /></View>
+            <View style={{ marginTop: 14 }}><Key label={busy ? 'Opening checkout…' : 'Try Moi'} height={58} wide disabled={busy} onPress={go} /></View>
+            {err ? <Text accessibilityRole="alert" style={{ fontFamily: F.medium, fontSize: 14, color: '#B3261E', textAlign: 'center' }}>{err}</Text> : null}
             <Text style={{ fontFamily: F.regular, fontSize: 16, lineHeight: 23, color: '#3A3F52', textAlign: 'center' }}>{p.terms}</Text>
             <Text style={{ fontFamily: F.regular, fontSize: 13, color: '#8A8DA0', textAlign: 'center' }}>Payments are handled by Stripe. Cancel anytime from your profile.</Text>
             <Text style={{ fontFamily: F.regular, fontSize: 13, color: '#8A8DA0', textAlign: 'center' }}>{link('Terms', '/terms')} · {link('Privacy', '/privacy')}</Text>

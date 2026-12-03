@@ -207,6 +207,7 @@ export default function Start() {
     'It adds up.',
   ];
   const scroller = useRef<any>(null);
+  const [full, setFull] = useState(false);
   useEffect(() => { scroller.current?.scrollTo({ y: 0, animated: false }); }, [step]);
   const subs = ['', 'You can add more later.', 'Moi keeps every pick inside it.', 'Be honest. Everyone has a few.', 'Moi tunes every pick to them.', '', ''];
 
@@ -252,8 +253,8 @@ export default function Start() {
                   {SHADES.map(sh => {
                     const i = shades.indexOf(sh.name); const on = i >= 0;
                     return (
-                      <Pressable key={sh.name} onPress={() => { haptic('select'); setShades(on ? shades.filter(x => x !== sh.name) : shades.length >= 3 ? [...shades.slice(1), sh.name] : [...shades, sh.name]); }}
-                        accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={sh.name}
+                      <Pressable key={sh.name} onPress={() => { haptic('select'); if (!on && shades.length >= 3) { setFull(true); return; } setFull(false); setShades(on ? shades.filter(x => x !== sh.name) : [...shades, sh.name]); }}
+                        accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={sh.name} {...({ 'aria-checked': on } as object)}
                         style={({ hovered, pressed, focused }: any) => ({ width: 76, alignItems: 'center', gap: 6, paddingVertical: 8, borderRadius: 18, backgroundColor: on ? '#F6EEF1' : hovered ? '#F7F7F9' : 'transparent', transform: [{ scale: pressed ? 0.96 : 1 }], ...ring(focused) })}>
                         <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: sh.hex, borderWidth: on ? 3 : 1, borderColor: on ? '#111114' : 'rgba(0,0,0,0.08)', alignItems: 'center', justifyContent: 'center' }}>
                           {on ? <Text style={{ fontFamily: F.bold, fontSize: 15, color: '#FFF' }}>{i + 1}</Text> : null}
@@ -263,6 +264,9 @@ export default function Start() {
                     );
                   })}
                 </View>
+                <Text accessibilityLiveRegion="polite" style={{ fontFamily: F.medium, fontSize: 14, color: full ? WINE : '#4A4F63', textAlign: 'center', marginTop: 12 }}>
+                  {full ? 'You’ve picked 3. Tap one to swap it out.' : `${shades.length} of 3 picked`}
+                </Text>
                 <View style={{ height: 1, backgroundColor: 'rgba(17,17,20,0.07)', marginVertical: 16 }} />
                 <Text style={{ fontFamily: F.semibold, fontSize: 16, color: '#111114', marginBottom: 10 }}>What’s been hardest?</Text>
                 <View style={{ gap: 8 }}>

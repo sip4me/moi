@@ -1,7 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { PricingSection } from '../pricing';
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Image, Linking, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Animated, Image, Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { Confetti } from '../../components/routine/Confetti';
 import { celebrate } from '../../components/routine/Celebrate';
 import { openPortal } from '../../lib/billing';
@@ -89,6 +91,8 @@ export default function Plans() {
     syncHeld(until, lookTitle(s));
     router.replace('/routine/welcome');
   };
+  // Free plan: 4 messages and 1 photo scan (their face or a product), then Royal.
+  const startFree = () => { haptic('select'); setRoutine(r => ({ ...r, plan: 'free' })); router.replace('/routine/chat'); };
   // Paid: nothing is held any more, it's theirs.
   useEffect(() => { if (a.ok && s.heldUntil) { setRoutine(r => ({ ...r, heldUntil: undefined })); syncHeld(null); } }, [a.ok, s.heldUntil]);
 
@@ -203,95 +207,21 @@ export default function Plans() {
     alt: { label: 'Leave for now', on: leave },
   });
 
-  // Figma "34 · Paywall": one headline, a phone showing their own plan, one button, one price line.
-  // Launch offer: 3 days from their first look at this page. After it ends, the plan is $10 a month.
-  const offerOn = offer.open;
-  const plan: RoutinePlan = offerOn || pick === 'routine_founder' ? pick : 'routine_standard';
-  const p = ROUTINE_PLANS[plan];
-  const yearly = (plan as string) === 'routine_founder';
-  const off = yearly ? 75 : 60; // $29.74/yr vs $120/yr, $4/mo vs $10/mo
-  // Same gaps the report shows: only ones with something to buy (clashes carry advice).
-  const gaps = hasInfo(s) ? analyze(s, cat).gaps.filter(g => g.kind === 'clash' || picksFor(g, s, cat, 1).length > 0) : [];
-  const fit = hasInfo(s) ? analyze(s, cat).score : 0;
-  const fixed = gaps.map(g => picksFor(g, s, cat, 1)[0]?.item).filter((i): i is NonNullable<typeof i> => !!i);
-  const after = hasInfo(s) ? analyze(s, cat, fixed).score : 0;
-  const should = shouldLine(s, [...gaps].sort((x, y) => y.weight - x.weight), gapArea);
+  // Not on a plan yet: the three plans (Free, Royal, Royal Yearly). Picking one, Free included, opens the chat.
+  const back = from === 'skip' ? (
+    <Pressable onPress={toQuestions} accessibilityRole="button" accessibilityLabel="Back to the questions"
+      style={({ hovered, pressed, focused }: any) => ({ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingLeft: 10, paddingRight: 14, borderRadius: 20, backgroundColor: pressed ? '#EFEFF1' : '#FFF', borderWidth: 1, borderColor: hovered ? 'rgba(17,17,20,0.2)' : 'rgba(17,17,20,0.08)', transform: [{ scale: pressed ? 0.97 : 1 }], ...(focused ? ({ outlineStyle: 'solid', outlineWidth: 2, outlineColor: '#5F4FC4', outlineOffset: 2 } as object) : {}) })}>
+      <Svg width={16} height={16} viewBox="0 0 24 24"><Path d="M15 5l-7 7 7 7" stroke="#111114" strokeWidth={2.2} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
+      <Text style={{ fontFamily: F.semibold, fontSize: 14, color: '#111114' }}>Answer the questions</Text>
+    </Pressable>
+  ) : null;
   return (
-    <Shell active="plans"
-      footer={<View style={{ width: wide ? 420 : '100%', gap: 10, alignItems: 'center' }}>
-        <Text style={{ fontFamily: F.medium, fontWeight: '500', letterSpacing: -0.4, fontSize: 16, color: '#111114' }}>{`✓  ${!offerOn ? 'Unlimited searches · Cancel anytime' : yearly && founding ? 'Lifetime database access' : 'Cancel anytime'}`}</Text>
-        <View style={{ width: '100%' }}><Btn label={busy ? 'Opening checkout…' : 'Continue'} disabled={busy} onPress={busy ? undefined : () => buy()} /></View>
-        {textBtn('Not now', () => setStage('wheel'))}
-      </View>}>
-      <View style={{ alignItems: 'center', gap: 18, maxWidth: 520, alignSelf: 'center', width: '100%' }}>
-        <View style={{ alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', justifyContent: from === 'skip' ? 'space-between' : 'flex-end' }}>
-          {from === 'skip' ? (
-            <Pressable onPress={toQuestions} accessibilityRole="button" accessibilityLabel="Back to the questions"
-              style={({ hovered, pressed, focused }: any) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingLeft: 10, paddingRight: 14, borderRadius: 20, backgroundColor: pressed ? '#EFEFF1' : '#FFF', borderWidth: 1, borderColor: hovered ? 'rgba(17,17,20,0.2)' : 'rgba(17,17,20,0.08)', transform: [{ scale: pressed ? 0.97 : 1 }], ...(focused ? ({ outlineStyle: 'solid', outlineWidth: 2, outlineColor: '#5F4FC4', outlineOffset: 2 } as object) : {}) })}>
-              <Svg width={16} height={16} viewBox="0 0 24 24"><Path d="M15 5l-7 7 7 7" stroke="#111114" strokeWidth={2.2} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
-              <Text style={{ fontFamily: F.semibold, fontSize: 14, color: '#111114' }}>Answer the questions</Text>
-            </Pressable>
-          ) : null}
-          <Pressable onPress={() => router.push({ pathname: '/sign-in', params: { mode: 'signin', next: '/routine/plans' } })} accessibilityRole="button" hitSlop={8}>
-            <Text style={{ fontFamily: F.regular, letterSpacing: -0.2, fontSize: 14, color: '#8E9298' }}>Restore</Text>
-          </Pressable>
-        </View>
-        {offerOn && !offer.loading ? (
-          <View style={{ alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 18, backgroundColor: '#111114' }}>
-            <View style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, backgroundColor: '#F0A6BE' }}><Text style={{ fontFamily: F.semibold, fontWeight: '600', letterSpacing: -0.6, fontSize: 14, color: '#111114' }}>{`${off}% OFF`}</Text></View>
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: F.medium, fontWeight: '500', letterSpacing: -0.4, fontSize: 14, color: '#fff' }}>{`Ends in ${countdown(offer.left)}`}</Text>
-              <Text style={{ fontFamily: F.regular, letterSpacing: -0.2, fontSize: 12, color: 'rgba(255,255,255,0.75)' }}>Then $10/month with unlimited searches.</Text>
-            </View>
-          </View>
-        ) : null}
-        {/* Their goal first, like Cal AI's "You should lose…". */}
-        {should ? (
-          <View style={{ alignSelf: 'stretch', alignItems: 'center', gap: 6, paddingVertical: 14, paddingHorizontal: 16, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.75)', borderWidth: 0.5, borderColor: 'rgba(20,20,40,0.10)' }}>
-            <Text style={{ fontFamily: F.medium, fontWeight: '500', fontSize: 13, letterSpacing: 0.6, color: '#6C6A80', textTransform: 'uppercase' }}>You should:</Text>
-            <Text style={{ fontFamily: F.medium, fontWeight: '500', letterSpacing: -0.4, fontSize: 16, lineHeight: 21, color: '#111114', textAlign: 'center' }}>{should}</Text>
-          </View>
-        ) : null}
-        <View style={{ alignItems: 'center' }}>
-          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}><Text {...G} style={H}>Unlock</Text><Logo size={wide ? 38 : 32} color="#111114" /><Text {...G} style={H}>to get</Text></View>
-          <Text {...G} style={H}>there faster.</Text>
-        </View>
-        {/* Their own plan, shown on a phone. */}
-        <View style={{ width: 236, borderRadius: 38, borderWidth: 9, borderColor: '#111114', backgroundColor: '#fff', paddingTop: 34, paddingBottom: 14, paddingHorizontal: 12, gap: 10, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 24, shadowOffset: { width: 0, height: 12 } }}>
-          <View style={{ position: 'absolute', top: 8, alignSelf: 'center', width: 70, height: 18, borderRadius: 9, backgroundColor: '#111114' }} />
-          <View style={{ alignItems: 'center', gap: 6 }}>
-            <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: '#111114', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#fff', fontSize: 12, fontWeight: '600' }}>✓</Text></View>
-            <Text style={{ fontFamily: F.medium, fontWeight: '500', letterSpacing: -0.4, fontSize: 14, lineHeight: 18, color: '#111114', textAlign: 'center' }}>Your routine plan is ready!</Text>
-          </View>
-          <View style={{ backgroundColor: '#F4F4F7', borderRadius: 14, padding: 8, gap: 6 }}>
-            <Text style={{ fontFamily: F.medium, fontWeight: '500', letterSpacing: -0.4, fontSize: 11, color: '#111114' }}>{gaps.length ? `${gaps.length} gap${gaps.length === 1 ? '' : 's'} to fix` : 'Your routine'}</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-              {(gaps.length ? gaps.slice(0, 4) : []).map(g => (
-                <View key={g.id} style={{ width: '47%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 6, padding: 6, borderRadius: 10, backgroundColor: '#fff' }}>
-                  <Bubble category={g.fills[0]} size={22} />
-                  <Text numberOfLines={1} style={{ flex: 1, fontFamily: F.regular, letterSpacing: -0.2, fontSize: 10, color: '#111114' }}>{g.title}</Text>
-                </View>
-              ))}
-            </View>
-            {fit ? <View style={{ gap: 4, padding: 6, borderRadius: 10, backgroundColor: '#fff' }}>
-              <Text style={{ fontFamily: F.regular, letterSpacing: -0.2, fontSize: 10, color: '#111114' }}>{`Routine fit  ${after}/100`}</Text>
-              <View style={{ height: 4, borderRadius: 2, backgroundColor: '#ECEEF2' }}><View style={{ height: 4, borderRadius: 2, width: `${after}%`, backgroundColor: '#3FA45B' }} /></View>
-            </View> : null}
-          </View>
-        </View>
-        <View style={{ alignItems: 'center', gap: 6 }}>
-          {offerOn ? (
-            <>
-              <Text style={[small, { color: '#111114' }]}>
-                <Text style={{ textDecorationLine: 'line-through', color: '#8E9298' }}>{yearly ? '$120/year' : '$10/month'}</Text>
-                {yearly ? `  Just ${p.price}/year ($2.48/mo)` : `  Just ${p.price}/month`}
-              </Text>
-            </>
-          ) : <Text style={small}>{`${p.price}/month · Unlimited searches`}</Text>}
-        </View>
-        {f && founding && yearly && offerOn ? <Text style={small}>{`${(f.left ?? FOUNDING_CAP).toLocaleString()} of ${FOUNDING_CAP.toLocaleString()} founding spots left`}</Text> : null}
-        {err ? <Text style={{ fontFamily: F.semibold, fontSize: 14, color: '#A8576A' }}>{err}</Text> : null}
-      </View>
-    </Shell>
+    <View {...fill('glass-bg')} style={{ flex: 1, backgroundColor: '#E6E7E2' }}>
+      <SafeAreaView style={{ flex: 1 }}>
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingTop: 12, paddingBottom: 48 }} showsVerticalScrollIndicator={false}>
+          <PricingSection initial={want === 'routine_founder' ? 2 : 1} top={back} />
+        </ScrollView>
+      </SafeAreaView>
+    </View>
   );
 }

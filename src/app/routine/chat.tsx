@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Image, Linking, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
@@ -150,6 +150,11 @@ export default function Chat() {
     const r = await sendChat(history, getRoutine(), photo?.data).catch(() => ({ ok: false as const, why: 'error' as const }));
     setBusy(false);
     if (!r.ok) {
+      if (r.why === 'limit' && r.paywall && photo) {
+        // The free scan is used up; messages may still be left.
+        setMsgs(m => [...m, { id: id(), role: 'moi', text: 'You’ve used your free scan. Go Royal for unlimited scans, or ask me in words.', local: 'paywall' }]);
+        return;
+      }
       if (r.why === 'limit' && r.paywall) {
         // Free messages used up: the paywall, right in the chat.
         setFree(0); setWall(true);
@@ -161,7 +166,7 @@ export default function Chat() {
       return;
     }
     if (r.save.length) setRoutine(x => r.save.reduce((acc, a) => applyAnswer(acc, a.key, a.value), x));
-    setFree(r.royal ? null : r.left);
+    if (r.royal || !photo) setFree(r.royal ? null : r.left);
     setMsgs(m => {
       const next = [...m, { id: id(), role: 'moi' as const, text: r.text, ask: r.ask, cards: r.cards, steps }];
       // After the first picks, invite an inspiration photo to refine them (once).
@@ -313,6 +318,9 @@ export default function Chat() {
   // Adding picks to the routine is part of Royal: free accounts see a lock that opens the plans.
   const access = useAccess();
   const locked = !access.ok;
+  // Chat opens once they've picked a plan, Free included. No plan yet: the plans page first.
+  const planPicked = !!useRoutine().plan;
+  const gated = !access.loading && !access.ok && !planPicked;
   const addBtn = (done: boolean, onPress: () => void) => (
     <Pressable onPress={locked ? () => router.push('/routine/plans') : onPress} disabled={done} accessibilityRole="button"
       accessibilityLabel={done ? 'Added to my routine' : locked ? 'Unlock Royal to add to my routine' : 'Add to my routine'} accessibilityState={{ disabled: done }}
@@ -396,6 +404,7 @@ export default function Chat() {
   const newest: Record<string, string> = {};
   msgs.forEach(m => { const k = screenOf(m); if (k) newest[k] = m.id; });
   const last = msgs[msgs.length - 1];
+  if (gated) return <Redirect href="/routine/plans" />;
   return (
     <Shell glass active="build"
       footer={<View style={{ width: '100%', alignItems: 'center' }}><View style={{ width: '100%', maxWidth: 720, gap: 6 }}>
