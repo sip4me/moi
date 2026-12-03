@@ -14,6 +14,8 @@ import { F } from '../theme';
 const shelf = require('../../assets/home-cherub-shelf.webp');
 // Google and Apple sign-up show once they're switched on in Supabase (EXPO_PUBLIC_SOCIAL=1).
 const SOCIAL = process.env.EXPO_PUBLIC_SOCIAL === '1';
+// Counted from Moi's product database (December 2026): 75,084 products, 10,248 with ingredients read, 5,381 shades color-measured.
+const METRIC = 'Picks from 75,000+ products. No brand pays to be picked.';
 // The headline's pink, lit from the top: a lighter rose above, the brand wine in the middle, a deeper wine below.
 const HEADLINE_GRADIENT = 'linear-gradient(180deg, #C2577A 0%, #A63A58 45%, #9E3550 60%, #7C2440 100%)';
 
@@ -39,7 +41,7 @@ function Home() {
     router.push({ pathname: '/sign-in', params: { mode: 'signup', email: email.trim(), send: '1', next: '/routine/chat' } });
   };
   const link = (label: string, href: string) => (
-    <Text accessibilityRole="link" onPress={() => router.push(href as any)} style={{ color: INK, textDecorationLine: 'underline' }}>{label}</Text>
+    <Text accessibilityRole="link" onPress={() => router.push(href as any)} {...({ dataSet: { ink: 'link' } } as object)} style={{ color: INK, textDecorationLine: 'underline' }}>{label}</Text>
   );
   const [useEmail, setUseEmail] = useState(!SOCIAL);
   const [err, setErr] = useState('');
@@ -73,7 +75,7 @@ function Home() {
       </>}
       {err ? <Text accessibilityRole="alert" style={{ fontFamily: F.medium, fontSize: 13, color: '#B42318', textAlign: 'center' }}>{err}</Text> : null}
       {SOCIAL ? <Pressable onPress={() => { haptic('select'); setErr(''); setUseEmail(v => !v); }} accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'center' }}>
-        {({ hovered }: any) => <Text style={{ fontFamily: F.medium, fontSize: 14, color: INK, textDecorationLine: hovered ? 'underline' : 'none' }}>{useEmail ? 'Use Google or Apple' : 'Use email instead'}</Text>}
+        {({ hovered, pressed }: any) => <Text style={{ fontFamily: F.medium, fontSize: 14, color: INK, opacity: pressed ? 0.55 : 1, textDecorationLine: hovered ? 'underline' : 'none' }}>{useEmail ? 'Use Google or Apple' : 'Use email instead'}</Text>}
       </Pressable> : null}
       <Text style={{ fontFamily: F.regular, fontSize: 12, lineHeight: 18, color: '#6C6F7E', textAlign: 'center' }}>By continuing, you agree to Moi’s {link('Terms', '/terms')} and {link('Privacy Policy', '/privacy')}.</Text>
     </View>
@@ -88,7 +90,11 @@ function Home() {
       <View style={{ width: '100%', maxWidth: 1440, alignSelf: 'center', paddingHorizontal: wide ? 70 : 20, marginTop: wide ? 36 : 18, flexDirection: wide ? 'row' : 'column', alignItems: 'center', justifyContent: 'space-between', gap: wide ? 40 : 24 }}>
         <View style={{ flex: wide ? 1 : undefined, maxWidth: wide ? 620 : undefined, width: '100%', alignItems: 'center' }}>
           <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: wide ? 108 : 64, lineHeight: wide ? 118 : 76, color: WINE, textAlign: 'center', ...(Platform.OS === 'web' ? ({ backgroundImage: HEADLINE_GRADIENT, WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent', color: 'transparent', paddingBottom: 6, WebkitTextStroke: '1.2px rgba(158,53,80,0.6)' } as object) : {}) }}>beauty is genius</Text>
-          <Text style={{ fontFamily: F.display, fontSize: wide ? 30 : 23, color: INK, marginTop: wide ? 18 : 8, marginBottom: wide ? 56 : 24, textAlign: 'center' }}>Make any routine.</Text>
+          <Text style={{ fontFamily: F.display, fontSize: wide ? 30 : 23, color: INK, marginTop: wide ? 18 : 8, textAlign: 'center' }}>Make any routine.</Text>
+          <View style={{ marginTop: wide ? 26 : 18, alignItems: 'center', gap: 10, marginBottom: wide ? 44 : 24 }}>
+            <Key label="Start free trial" height={52} onPress={() => router.push('/routine/chat')} />
+            <Text style={{ fontFamily: F.medium, fontSize: 12, letterSpacing: 0.2, color: '#6C6F7E', textAlign: 'center' }}>{METRIC}</Text>
+          </View>
           {card}
         </View>
         {media}

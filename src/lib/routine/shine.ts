@@ -67,6 +67,10 @@ const CSS = `
 /* Silver keys: the chrome of the chat send button, laid along a pill. A banded silver face (light top, grey middle,
    bright bottom) inside a thin wire rim whose top and bottom edges carry the send ring's dark reflections; no outline.
    The reflections glide slowly along the rim (the shimmer). */
+/* Inline text links (data-ink="link"): hover and pressed states. */
+[data-ink="link"] { cursor: pointer; transition: opacity .12s ease; }
+[data-ink="link"]:hover { opacity: .75; }
+[data-ink="link"]:active { opacity: .5; }
 @keyframes moiGlide { from { background-position: 0 0, 0% 0, 0% 100%; } to { background-position: 0 0, 100% 0, 100% 100%; } }
 [data-fill="garnet"], [data-fill="lilac"], [data-fill="chrome-key"], [data-fill="chrome-key-on"] { position: relative; isolation: isolate; overflow: visible !important; border-radius: 999px !important;
   border: 2.5px solid transparent !important; background-color: transparent !important;
@@ -77,7 +81,7 @@ const CSS = `
   animation: moiGlide 3.2s ease-in-out infinite alternate !important; transition: box-shadow .16s ease, transform .16s ease; }
 @media (prefers-reduced-motion: reduce) { [data-fill="garnet"], [data-fill="lilac"], [data-fill="chrome-key"], [data-fill="chrome-key-on"] { animation: none !important; } }
 [data-fill="garnet"]::before, [data-fill="lilac"]::before, [data-fill="chrome-key"]::before, [data-fill="chrome-key-on"]::before { content: none !important; }
-[data-fill="garnet"]:hover, [data-fill="lilac"]:hover, [data-fill="chrome-key"]:hover { background-image: linear-gradient(180deg, #ECECEC 0%, #DCDCDC 28%, #C3C3C3 46%, #C1C1C1 58%, #D8D8D8 72%, #F6F6F6 100%), linear-gradient(90deg, #BEBEBE 0%, #555555 6%, #F5F5F5 12%, #3C3C3C 20%, #2D2D2D 26%, #3C3C3C 32%, #A5A5A5 39%, #F0F0F0 46%, #F5F5F5 56%, #969696 63%, #2D2D2D 68%, #969696 73%, #BEBEBE 80%, #B2B2B2 90%, #D7D7D7 100%), linear-gradient(90deg, #BEBEBE 0%, #F0F0F0 10%, #FCFCFC 25%, #D7D7D7 40%, #828282 47%, #2A2A2A 50%, #828282 53%, #FAFAFA 60%, #FCFCFC 75%, #D7D7D7 90%, #B4B4B4 100%) !important; box-shadow: 0 10px 18px -7px rgba(0,0,0,0.3) !important; }
+[data-fill="garnet"]:hover, [data-fill="lilac"]:hover, [data-fill="chrome-key"]:hover { background-image: linear-gradient(180deg, #F2F2F2 0%, #E4E4E4 28%, #CCCCCC 46%, #CACACA 58%, #E0E0E0 72%, #FAFAFA 100%), linear-gradient(90deg, #BEBEBE 0%, #555555 6%, #F5F5F5 12%, #3C3C3C 20%, #2D2D2D 26%, #3C3C3C 32%, #A5A5A5 39%, #F0F0F0 46%, #F5F5F5 56%, #969696 63%, #2D2D2D 68%, #969696 73%, #BEBEBE 80%, #B2B2B2 90%, #D7D7D7 100%), linear-gradient(90deg, #BEBEBE 0%, #F0F0F0 10%, #FCFCFC 25%, #D7D7D7 40%, #828282 47%, #2A2A2A 50%, #828282 53%, #FAFAFA 60%, #FCFCFC 75%, #D7D7D7 90%, #B4B4B4 100%) !important; transform: translateY(-1px); box-shadow: 0 12px 20px -7px rgba(0,0,0,0.32) !important; }
 [data-fill="garnet"]:active, [data-fill="lilac"]:active, [data-fill="chrome-key"]:active, [data-fill="chrome-key-on"] { transform: translateY(1px); background-image: linear-gradient(180deg, #D6D6D6 0%, #C6C6C6 28%, #ABABAB 46%, #A9A9A9 58%, #C1C1C1 72%, #E3E3E3 100%), linear-gradient(90deg, #BEBEBE 0%, #555555 6%, #F5F5F5 12%, #3C3C3C 20%, #2D2D2D 26%, #3C3C3C 32%, #A5A5A5 39%, #F0F0F0 46%, #F5F5F5 56%, #969696 63%, #2D2D2D 68%, #969696 73%, #BEBEBE 80%, #B2B2B2 90%, #D7D7D7 100%), linear-gradient(90deg, #BEBEBE 0%, #F0F0F0 10%, #FCFCFC 25%, #D7D7D7 40%, #828282 47%, #2A2A2A 50%, #828282 53%, #FAFAFA 60%, #FCFCFC 75%, #D7D7D7 90%, #B4B4B4 100%) !important; box-shadow: 0 3px 6px -4px rgba(0,0,0,0.3) !important; }
 [data-fill="garnet"]:focus-visible, [data-fill="lilac"]:focus-visible, [data-fill="chrome-key"]:focus-visible { outline: 2px solid #5F4FC4; outline-offset: 4px; }
 [data-fill="garnet"][aria-disabled="true"], [data-fill="chrome-key"][aria-disabled="true"] { opacity: .5; transform: none; }

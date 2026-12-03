@@ -61,7 +61,7 @@ export function Key({ label, onPress, height = 46, wide, disabled, chevron }: { 
 function NavLink({ label, href, current }: { label: string; href: string; current?: boolean }) {
   return (
     <Pressable onPress={() => go(href)} accessibilityRole="link" accessibilityLabel={label} accessibilityState={{ selected: !!current }}
-      style={({ hovered, pressed, focused }: any) => ({ height: 39, paddingHorizontal: 14, borderRadius: 999, justifyContent: 'center', backgroundColor: current ? 'rgba(255,255,255,0.85)' : pressed ? 'rgba(255,255,255,0.7)' : hovered ? 'rgba(255,255,255,0.5)' : 'transparent', ...ring(focused) })}>
+      style={({ hovered, pressed, focused }: any) => ({ height: 39, paddingHorizontal: 14, borderRadius: 999, justifyContent: 'center', backgroundColor: pressed ? 'rgba(17,17,20,0.12)' : hovered ? 'rgba(17,17,20,0.06)' : current ? 'rgba(255,255,255,0.85)' : 'transparent', ...ring(focused) })}>
       <Text style={{ fontFamily: F.medium, fontSize: 16, color: INK }}>{label}</Text>
     </Pressable>
   );
@@ -81,7 +81,7 @@ export function SiteNav({ current }: { current?: string }) {
   const [open, setOpen] = useState(false);
   const logo = (
     <Pressable onPress={() => go('/')} accessibilityRole="link" accessibilityLabel="Moi home"
-      style={({ focused }: any) => ({ ...(wide ? {} : { height: 58, paddingHorizontal: 18, borderRadius: 29, backgroundColor: 'rgba(255,255,255,0.9)', justifyContent: 'center' }), ...ring(focused) })}>
+      style={({ hovered, pressed, focused }: any) => ({ opacity: pressed ? 0.6 : hovered ? 0.8 : 1, ...(wide ? {} : { height: 58, paddingHorizontal: 18, borderRadius: 29, backgroundColor: 'rgba(255,255,255,0.9)', justifyContent: 'center' }), ...ring(focused) })}>
       <Logo size={wide ? 38 : 32} color="#111114" />
     </Pressable>
   );

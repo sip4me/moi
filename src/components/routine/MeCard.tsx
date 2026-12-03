@@ -119,7 +119,7 @@ export function MeSection() {
               const on = me.loved === n;
               return (
                 <Pressable key={n} onPress={() => { haptic('select'); setText(n); setMe({ loved: on ? undefined : n }); }} accessibilityRole="radio" accessibilityState={{ checked: on }}
-                  style={({ hovered, focused }: any) => ({ paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, backgroundColor: on ? '#111114' : hovered ? '#EDEDF0' : '#F4F4F6', ...ring(focused) })}>
+                  style={({ hovered, pressed, focused }: any) => ({ paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, backgroundColor: on ? (hovered ? '#2A2A30' : '#111114') : pressed ? '#E2E2E6' : hovered ? '#EDEDF0' : '#F4F4F6', transform: [{ scale: pressed ? 0.97 : 1 }], ...ring(focused) })}>
                   <Text numberOfLines={1} style={{ fontFamily: F.medium, fontSize: 13, color: on ? '#FFF' : C.ink, maxWidth: 220 }}>{n}</Text>
                 </Pressable>
               );
@@ -179,7 +179,7 @@ export function LookCard() {
         </View>
         <Pressable onPress={() => { haptic('select'); setMe({ savedLooks: saved ? (me.savedLooks ?? []).filter(x => x !== look.id) : [...(me.savedLooks ?? []), look.id] }); }}
           accessibilityRole="button" accessibilityLabel={saved ? 'Remove from saved looks' : 'Save this look'} accessibilityState={{ selected: saved }}
-          style={({ hovered, focused }: any) => ({ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FFF', backgroundColor: saved ? '#FFF' : hovered ? 'rgba(255,255,255,0.15)' : 'transparent', ...ring(focused) })}>
+          style={({ hovered, pressed, focused }: any) => ({ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FFF', backgroundColor: saved ? '#FFF' : pressed ? 'rgba(255,255,255,0.28)' : hovered ? 'rgba(255,255,255,0.15)' : 'transparent', transform: [{ scale: pressed ? 0.92 : 1 }], ...ring(focused) })}>
           <Svg width={18} height={18} viewBox="0 0 24 24">{saved
             ? <Path d="M5 12.5l4.5 4.5L19 7.5" stroke="#7E6E82" strokeWidth={2.6} fill="none" strokeLinecap="round" strokeLinejoin="round" />
             : <Path d="M12 5v14M5 12h14" stroke="#FFF" strokeWidth={2.4} strokeLinecap="round" />}</Svg>
@@ -190,11 +190,11 @@ export function LookCard() {
         <Text style={{ fontFamily: F.bold, fontSize: 18, color: '#111114' }}>Try this look</Text>
       </Pressable>
       <Text style={{ fontFamily: F.regular, fontSize: 14, color: 'rgba(255,255,255,0.8)', textAlign: 'center' }}>
-        Picked from your shades. <Text onPress={() => setWhy(w => !w)} accessibilityRole="button" style={{ fontFamily: F.bold, color: '#FFF' }}>Why this?</Text>
+        Picked from your shades. <Text onPress={() => setWhy(w => !w)} accessibilityRole="button" {...({ dataSet: { ink: 'link' } } as object)} style={{ fontFamily: F.bold, color: '#FFF' }}>Why this?</Text>
       </Text>
       {why ? <Text style={{ fontFamily: F.regular, fontSize: 14, lineHeight: 20, color: '#FFF', textAlign: 'center', marginTop: -8 }}>{look.why}</Text> : null}
       <Pressable onPress={() => { haptic(); setMe({ hiddenLook: look.id }); }} accessibilityRole="button" hitSlop={8}
-        style={({ hovered, focused }: any) => ({ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, backgroundColor: hovered ? 'rgba(255,255,255,0.12)' : 'transparent', ...ring(focused) })}>
+        style={({ hovered, pressed, focused }: any) => ({ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, backgroundColor: pressed ? 'rgba(255,255,255,0.22)' : hovered ? 'rgba(255,255,255,0.12)' : 'transparent', ...ring(focused) })}>
         <Text style={{ fontFamily: F.bold, fontSize: 16, color: '#FFF' }}>Dismiss</Text>
       </Pressable>
     </View>

@@ -34,11 +34,11 @@ export function FaqSection() {
         })}
       </View>
       <Pressable onPress={() => { haptic('select'); LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut); setAll(a => !a); }} accessibilityRole="button" hitSlop={8}
-        style={({ hovered, focused }: any) => ({ alignSelf: 'center', marginTop: 18, height: 40, paddingHorizontal: 18, borderRadius: 20, justifyContent: 'center', backgroundColor: hovered ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.45)', ...ring(focused) })}>
+        style={({ hovered, pressed, focused }: any) => ({ alignSelf: 'center', marginTop: 18, height: 40, paddingHorizontal: 18, borderRadius: 20, justifyContent: 'center', backgroundColor: pressed ? 'rgba(255,255,255,0.95)' : hovered ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.45)', transform: [{ scale: pressed ? 0.97 : 1 }], ...ring(focused) })}>
         <Text style={{ fontFamily: F.medium, fontSize: 15, color: INK }}>{all ? 'See fewer' : `See more (${FAQ.length - 3})`}</Text>
       </Pressable>
       <Text style={{ fontFamily: F.regular, fontSize: 14, color: '#5E6272', textAlign: 'center', marginTop: 28 }}>
-        Still have questions? <Text accessibilityRole="link" onPress={() => Linking.openURL('mailto:hello@usemoi.com')} style={{ color: INK, textDecorationLine: 'underline' }}>Contact us</Text>
+        Still have questions? <Text accessibilityRole="link" onPress={() => Linking.openURL('mailto:hello@usemoi.com')} {...({ dataSet: { ink: 'link' } } as object)} style={{ color: INK, textDecorationLine: 'underline' }}>Contact us</Text>
       </Text>
     </View>
   );
