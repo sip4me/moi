@@ -1,7 +1,7 @@
 import { Redirect, router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Image, Platform, Pressable, Text, TextInput, View } from 'react-native';
-import { INK, Key, SitePage, useSiteWide, WINE } from '../components/home/Site';
+import { INK, Key, Panel, SitePage, useSiteWide, WINE } from '../components/home/Site';
 import { FaqSection } from '../components/home/FaqSection';
 import { SiteFooter } from '../components/home/SiteFooter';
 import { PricingSection } from './pricing';
@@ -88,7 +88,8 @@ function Home() {
   );
   return (
     <SitePage>
-      <View style={{ width: '100%', maxWidth: 1440, alignSelf: 'center', paddingHorizontal: wide ? 70 : 20, marginTop: wide ? 36 : 18, flexDirection: wide ? 'row' : 'column', alignItems: 'center', justifyContent: 'space-between', gap: wide ? 40 : 24 }}>
+      <Panel first>
+      <View style={{ width: '100%', maxWidth: 1440, alignSelf: 'center', paddingHorizontal: wide ? 70 : 20, flexDirection: wide ? 'row' : 'column', alignItems: 'center', justifyContent: 'space-between', gap: wide ? 40 : 24 }}>
         <View style={{ flex: wide ? 1 : undefined, maxWidth: wide ? 620 : undefined, width: '100%', alignItems: 'center' }}>
           <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: wide ? 108 : 64, lineHeight: wide ? 118 : 76, color: WINE, textAlign: 'center', ...(Platform.OS === 'web' ? ({ backgroundImage: HEADLINE_GRADIENT, WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent', color: 'transparent', paddingBottom: 6, WebkitTextStroke: '1.2px rgba(158,53,80,0.6)' } as object) : {}) }}>Beauty is genius.</Text>
           <Text style={{ fontFamily: F.display, fontSize: wide ? 30 : 23, color: INK, marginTop: wide ? 18 : 8, textAlign: 'center' }}>Routines for every aesthetic ambition.</Text>
@@ -101,7 +102,9 @@ function Home() {
         {media}
       </View>
       {/* How it works: three short steps (the nav's "How it works" scrolls here). */}
-      <View nativeID="how-it-works" style={{ width: '100%', maxWidth: 760, alignSelf: 'center', paddingHorizontal: wide ? 70 : 20, paddingTop: wide ? 96 : 48 }}>
+      </Panel>
+      <Panel id="how-it-works">
+      <View style={{ width: '100%', maxWidth: 760, alignSelf: 'center', paddingHorizontal: wide ? 70 : 20 }}>
         <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: wide ? 56 : 40, color: '#111114', textAlign: 'center' }}>How it works</Text>
         <View style={{ flexDirection: 'column', gap: 14, marginTop: 28 }}>
           {STEPS.map(s => (
@@ -115,6 +118,7 @@ function Home() {
           ))}
         </View>
       </View>
+      </Panel>
       <PricingSection />
       <FaqSection />
       <SiteFooter />

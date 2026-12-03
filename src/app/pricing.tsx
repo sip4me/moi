@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import React from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { INK, Key, ring, SitePage, useSiteWide, WINE } from '../components/home/Site';
+import { INK, Key, Panel, ring, SitePage, useSiteWide, WINE } from '../components/home/Site';
 import { SiteFooter } from '../components/home/SiteFooter';
 import { useFounding, useOffer } from '../lib/routine/access';
 import { haptic } from '../lib/haptics';
@@ -92,10 +92,11 @@ export function PricingSection() {
   const p = plans[pick];
   const link = (label: string, href: string) => <Text accessibilityRole="link" onPress={() => router.push(href as any)} {...({ dataSet: { ink: 'link' } } as object)} style={{ textDecorationLine: 'underline', color: INK }}>{label}</Text>;
   return (
-    <View nativeID="pricing" style={{ width: '100%', alignItems: 'center', paddingHorizontal: wide ? 70 : 16, paddingTop: wide ? 64 : 36 }}>
-      <View style={{ width: '100%', maxWidth: 1120, borderRadius: 36, paddingVertical: wide ? 56 : 28, paddingHorizontal: wide ? 56 : 18, backgroundColor: 'rgba(255,255,255,0.62)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.9)', shadowColor: '#2A2F45', shadowOpacity: 0.08, shadowRadius: 40, shadowOffset: { width: 0, height: 20 } }}>
+    <Panel id="pricing">
+    <View style={{ width: '100%', alignItems: 'center', paddingHorizontal: wide ? 56 : 8 }}>
+      <View style={{ width: '100%', maxWidth: 1120, paddingHorizontal: wide ? 0 : 10 }}>
         {/* The picked plan's sticker, in the section's top-right corner. */}
-        <View pointerEvents="none" style={{ position: 'absolute', top: wide ? 26 : 14, right: wide ? 34 : 14 }}>
+        <View pointerEvents="none" style={{ position: 'absolute', top: wide ? -30 : -14, right: wide ? 0 : 4 }}>
           <Image key={pick} source={STICKERS[pick]} resizeMode="contain" style={{ width: wide ? 130 : 66, height: wide ? 112 : 58 }} accessibilityLabel={STICKER_ALT[pick]} />
         </View>
         <Text style={{ fontFamily: F.semibold, fontSize: 13, letterSpacing: 3, color: '#8A8DA0', textAlign: 'center', marginTop: wide ? 0 : 52 }}>PRICING</Text>
@@ -169,6 +170,7 @@ export function PricingSection() {
         </View>
       </View>
     </View>
+    </Panel>
   );
 }
 

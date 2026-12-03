@@ -4,7 +4,7 @@ import Svg, { Path } from 'react-native-svg';
 import { FAQ } from '../../lib/legal/faq';
 import { haptic } from '../../lib/haptics';
 import { F } from '../../theme';
-import { INK, ring, useSiteWide, WINE } from './Site';
+import { INK, Panel, ring, useSiteWide, WINE } from './Site';
 
 /** The FAQ on the home page: the same 8 answers as /faq, 3 first, then See more. */
 export function FaqSection() {
@@ -13,7 +13,8 @@ export function FaqSection() {
   const [all, setAll] = useState(false);
   const toggle = (id: string) => { haptic('select'); LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut); setOpen(o => (o === id ? null : id)); };
   return (
-    <View nativeID="faq" style={{ width: '100%', maxWidth: 860, alignSelf: 'center', paddingHorizontal: wide ? 40 : 16, paddingTop: wide ? 96 : 56 }}>
+    <Panel id="faq">
+    <View style={{ width: '100%', maxWidth: 860, alignSelf: 'center', paddingHorizontal: wide ? 40 : 16 }}>
       <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: wide ? 64 : 44, lineHeight: wide ? 70 : 50, color: WINE, textAlign: 'center' }}>Frequently asked questions.</Text>
       <View style={{ gap: 12, marginTop: wide ? 36 : 24 }}>
         {(all ? FAQ : FAQ.slice(0, 3)).map(f => {
@@ -40,5 +41,6 @@ export function FaqSection() {
         Still have questions? <Text accessibilityRole="link" onPress={() => Linking.openURL('mailto:hello@usemoi.com')} {...({ dataSet: { ink: 'link' } } as object)} style={{ color: INK, textDecorationLine: 'underline' }}>Contact us</Text>
       </Text>
     </View>
+    </Panel>
   );
 }

@@ -142,6 +142,19 @@ export function SiteNav({ current }: { current?: string }) {
   );
 }
 
+/** A page section as its own soft, rounded panel, with room to breathe at the edges (after the reference). */
+export function Panel({ id, first, children }: { id?: string; first?: boolean; children: React.ReactNode }) {
+  const wide = useSiteWide();
+  return (
+    <View nativeID={id} style={{ width: '100%', maxWidth: 1500, alignSelf: 'center', paddingHorizontal: wide ? 32 : 8, marginTop: first ? (wide ? 12 : 6) : (wide ? 40 : 18) }}>
+      <View style={{ borderRadius: wide ? 64 : 36, backgroundColor: 'rgba(255,255,255,0.42)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.85)', paddingVertical: wide ? 72 : 36,
+        shadowColor: '#2A2F45', shadowOpacity: 0.07, shadowRadius: 40, shadowOffset: { width: 0, height: 18 } }}>
+        {children}
+      </View>
+    </View>
+  );
+}
+
 /** A full page on the live pink-to-blue background. */
 export function SitePage({ children, current }: { children: React.ReactNode; current?: string }) {
   return (
