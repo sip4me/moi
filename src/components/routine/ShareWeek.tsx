@@ -19,10 +19,9 @@ export function ShareWeek() {
     const x = s ?? await myShare().catch(() => null);
     if (!x) { setNote('Couldn’t make your link. Check your connection and try again.'); return; }
     setS(x);
-    const text = 'I’m building my beauty routine with Moi. Try it free:';
     try {
-      if (Platform.OS === 'web' && typeof navigator !== 'undefined' && (navigator as any).share) { await (navigator as any).share({ title: 'Moi', text, url: x.url }); return; }
-      if (Platform.OS === 'web' && navigator?.clipboard) { await navigator.clipboard.writeText(`${text} ${x.url}`); setNote('Link copied. Send it to 3 friends.'); return; }
+      if (Platform.OS === 'web' && typeof navigator !== 'undefined' && (navigator as any).share) { await (navigator as any).share({ url: x.url }); return; } // just the link, no message
+      if (Platform.OS === 'web' && navigator?.clipboard) { await navigator.clipboard.writeText(x.url); setNote('Link copied. Send it to 3 friends.'); return; }
     } catch { /* closed the share sheet */ return; }
     setNote(x.url);
   };
