@@ -91,7 +91,7 @@ function Home() {
       <View style={{ width: '100%', maxWidth: 1440, alignSelf: 'center', paddingHorizontal: wide ? 70 : 20, marginTop: wide ? 36 : 18, flexDirection: wide ? 'row' : 'column', alignItems: 'center', justifyContent: 'space-between', gap: wide ? 40 : 24 }}>
         <View style={{ flex: wide ? 1 : undefined, maxWidth: wide ? 620 : undefined, width: '100%', alignItems: 'center' }}>
           <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: wide ? 108 : 64, lineHeight: wide ? 118 : 76, color: WINE, textAlign: 'center', ...(Platform.OS === 'web' ? ({ backgroundImage: HEADLINE_GRADIENT, WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent', color: 'transparent', paddingBottom: 6, WebkitTextStroke: '1.2px rgba(158,53,80,0.6)' } as object) : {}) }}>Beauty is genius.</Text>
-          <Text style={{ fontFamily: F.display, fontSize: wide ? 30 : 23, color: INK, marginTop: wide ? 18 : 8, textAlign: 'center' }}>Make any routine.</Text>
+          <Text style={{ fontFamily: F.display, fontSize: wide ? 30 : 23, color: INK, marginTop: wide ? 18 : 8, textAlign: 'center' }}>Routines for all your beauty ambitions.</Text>
           <View style={{ marginTop: wide ? 26 : 18, alignItems: 'center', gap: 10, marginBottom: wide ? 44 : 24 }}>
             <Key label="Start free trial" height={52} onPress={() => router.push('/routine/chat')} />
             <Text style={{ fontFamily: F.medium, fontSize: 12, letterSpacing: 0.2, color: '#6C6F7E', textAlign: 'center' }}>{METRIC}</Text>

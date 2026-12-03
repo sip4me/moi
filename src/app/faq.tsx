@@ -14,7 +14,7 @@ const river = require('../../assets/sticker-river.webp');
 const web = Platform.OS === 'web' && typeof window !== 'undefined';
 const ring = (f?: boolean) => (f ? ({ outlineStyle: 'solid', outlineWidth: 2, outlineColor: '#5F4FC4', outlineOffset: 2 } as any) : null);
 
-/** usemoi.com/faq: "Got a question?" with 8 answers that open in place. A link like /faq#are-my-photos-private opens that answer. */
+/** usemoi.com/faq: "Frequently asked questions." with 8 answers that open in place. A link like /faq#are-my-photos-private opens that answer. */
 export default function Faq() {
   const { width } = useWindowDimensions();
   const wide = width >= 960;
@@ -47,7 +47,7 @@ export default function Faq() {
 
           <View style={{ alignItems: 'center', gap: 12, paddingTop: wide ? 48 : 20, paddingBottom: wide ? 48 : 32 }}>
             <Text style={{ fontFamily: SANS, fontWeight: '700', fontSize: 13, letterSpacing: 2.4, color: BLUE }}>FAQ</Text>
-            <Text accessibilityRole="header" style={{ fontFamily: SANS, fontWeight: '700', fontSize: wide ? 52 : 38, lineHeight: wide ? 58 : 44, letterSpacing: -1, color: INK, textAlign: 'center' }}>Got a question?</Text>
+            <Text accessibilityRole="header" style={{ fontFamily: SANS, fontWeight: '700', fontSize: wide ? 52 : 38, lineHeight: wide ? 58 : 44, letterSpacing: -1, color: INK, textAlign: 'center' }}>Frequently asked questions.</Text>
           </View>
 
           <View style={{ gap: wide ? 14 : 12 }}>

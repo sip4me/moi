@@ -15,7 +15,7 @@ export function FaqSection() {
   const ring = (f?: boolean) => (f ? ({ outlineStyle: 'solid', outlineWidth: 2, outlineColor: '#5F4FC4', outlineOffset: 2 } as object) : {});
   return (
     <View nativeID="faq" style={{ width: '100%', maxWidth: 860, alignSelf: 'center', paddingHorizontal: wide ? 40 : 16, paddingTop: wide ? 96 : 56 }}>
-      <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: wide ? 64 : 44, lineHeight: wide ? 70 : 50, color: WINE, textAlign: 'center' }}>Got a question?</Text>
+      <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: wide ? 64 : 44, lineHeight: wide ? 70 : 50, color: WINE, textAlign: 'center' }}>Frequently asked questions.</Text>
       <View style={{ gap: 12, marginTop: wide ? 36 : 24 }}>
         {(all ? FAQ : FAQ.slice(0, 3)).map(f => {
           const on = open === f.id;
