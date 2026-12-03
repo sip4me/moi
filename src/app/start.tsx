@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { PanResponder, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Image, PanResponder, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import Svg, { Circle, Path, Text as SvgText } from 'react-native-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { INK, Key, ring, useSiteWide, WINE } from '../components/home/Site';
@@ -36,6 +36,21 @@ const PAINS: Opt[] = [
 ];
 const SPEND = [0, 10, 25, 50, 75, 100, 150, 200, 300];
 const UNUSED = [0, 1, 2, 3, 5, 8, 10, 15, 20];
+/** Moi-made faces (generated, fictional people), each wearing one shade, for the "Great picks!" circles. */
+const FACES: Record<string, any> = {
+  Nude: require('../../assets/faces/face_nude.jpg'),
+  Peach: require('../../assets/faces/face_peach.jpg'),
+  Coral: require('../../assets/faces/face_coral.jpg'),
+  Terracotta: require('../../assets/faces/face_terracotta.jpg'),
+  Bronze: require('../../assets/faces/face_bronze.jpg'),
+  Gold: require('../../assets/faces/face_gold.jpg'),
+  Rose: require('../../assets/faces/face_rose.jpg'),
+  Mauve: require('../../assets/faces/face_mauve.jpg'),
+  Berry: require('../../assets/faces/face_berry.jpg'),
+  Plum: require('../../assets/faces/face_plum.jpg'),
+  Red: require('../../assets/faces/face_red.jpg'),
+  Cocoa: require('../../assets/faces/face_cocoa.jpg'),
+};
 const GOAL_LINE: Record<string, string> = {
   'Find products that work': 'with products that work for you',
   'Build a routine': 'built step by step',
@@ -286,8 +301,10 @@ export default function Start() {
                   {(shades.length ? shades : ['Rose', 'Nude', 'Berry']).slice(0, 3).map((n, i) => {
                     const hex = SHADES.find(x => x.name === n)?.hex ?? '#C96F7E';
                     return (
-                      <View key={n} style={{ width: 92, height: 92, borderRadius: 46, marginLeft: i ? -22 : 0, backgroundColor: hex, borderWidth: 4, borderColor: '#F4F3EF', overflow: 'hidden', zIndex: 3 - i,
-                        ...({ backgroundImage: `radial-gradient(60% 50% at 32% 28%, rgba(255,255,255,0.75) 0%, rgba(255,255,255,0) 60%), radial-gradient(80% 70% at 70% 85%, rgba(0,0,0,0.22) 0%, rgba(0,0,0,0) 70%)`, boxShadow: '0 10px 24px rgba(31,36,48,0.18)' } as object) }} />
+                      <View key={n} style={{ width: 96, height: 96, borderRadius: 48, marginLeft: i ? -24 : 0, backgroundColor: hex, borderWidth: 4, borderColor: '#F4F3EF', overflow: 'hidden', zIndex: 3 - i,
+                        ...({ boxShadow: '0 10px 24px rgba(31,36,48,0.18)' } as object) }}>
+                        {FACES[n] ? <Image source={FACES[n]} style={{ width: '100%', height: '100%' }} resizeMode="cover" /> : null}
+                      </View>
                     );
                   })}
                 </View>
