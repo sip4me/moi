@@ -9,6 +9,7 @@ const RESEND = Deno.env.get('RESEND_API_KEY');
 const STRIPE = Deno.env.get('STRIPE_SECRET_KEY');
 const SITE = Deno.env.get('SITE_URL') ?? 'https://usemoi.com';
 const PLAN_NAMES: Record<string, { name: string; every: string }> = {
+  routine_weekly: { name: 'Moi Royal · Weekly', every: 'week' },
   routine_monthly: { name: 'Moi Royal · Monthly', every: 'month' },
   routine_founder: { name: 'Moi Royal · Founding yearly', every: 'year' },
   routine_yearly: { name: 'Moi Royal · Yearly', every: 'year' },

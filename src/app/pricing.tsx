@@ -4,7 +4,8 @@ import { Image, Pressable, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { INK, Key, Panel, ring, SitePage, useSiteWide, WINE } from '../components/home/Site';
 import { SiteFooter } from '../components/home/SiteFooter';
-import { checkoutRoutine, useFounding, useOffer } from '../lib/routine/access';
+import { checkoutRoutine, redeemRef, useFounding, useOffer } from '../lib/routine/access';
+import { ShareWeek } from '../components/routine/ShareWeek';
 import { setRoutine } from '../lib/routine/model';
 import { haptic } from '../lib/haptics';
 import { F } from '../theme';
@@ -54,11 +55,14 @@ function Card({ p, wide }: { p: Plan; wide: boolean }) {
   );
 }
 
-const GOALS: { label: string; plan: 0 | 1 | 2 }[] = [
+type Pick = 0 | 1 | 2 | 3;
+const GOALS: { label: string; plan: Pick }[] = [
   { label: 'Just exploring', plan: 0 },
-  { label: 'My everyday routine', plan: 1 },
-  { label: 'A whole year of glow-ups', plan: 2 },
+  { label: 'My everyday routine', plan: 2 },
+  { label: 'A whole year of glow-ups', plan: 3 },
 ];
+/** Free, Weekly, Monthly, Yearly → bird, dove, dove, crown. */
+const LEVEL: (0 | 1 | 2)[] = [0, 1, 1, 2];
 
 function Radio({ on }: { on: boolean }) {
   return (
@@ -70,26 +74,27 @@ function Radio({ on }: { on: boolean }) {
 
 /** Pricing (after the reference): a goal question and the three plans as a list you pick from on the left; on the right,
  *  what the picked plan includes, its sticker in the corner, one Try Moi key and the price terms in plain words. */
-export function PricingSection({ initial = 1, top, simple }: { initial?: 0 | 1 | 2; top?: React.ReactNode; simple?: boolean }) {
+export function PricingSection({ initial = 2, top, simple }: { initial?: Pick; top?: React.ReactNode; simple?: boolean }) {
   const wide = useSiteWide();
   const offer = useOffer();
   const f = useFounding();
   const founding = f?.open ?? true;
-  const [pick, setPick] = React.useState<0 | 1 | 2>(initial);
+  const [pick, setPick] = React.useState<Pick>(initial);
   const [busy, setBusy] = React.useState(false);
   const [err, setErr] = React.useState('');
   // Picking a plan, any plan, is what opens the chat. Free: 4 messages and 1 scan. Royal plans: Stripe checkout.
   const go = async () => {
     haptic(); setErr('');
+    redeemRef().catch(() => {}); // picked a plan: counts for the friend who shared Moi
     if (pick === 0) { setRoutine(r => ({ ...r, plan: 'free', menuSeen: false, saved: true })); router.replace('/routine/chat'); return; }
     setBusy(true);
     try {
-      const r = await checkoutRoutine(pick === 2 ? 'routine_founder' : 'routine_standard');
+      const r = await checkoutRoutine(pick === 3 ? 'routine_founder' : pick === 1 ? 'routine_weekly' : 'routine_standard');
       if (r === 'test') { setRoutine(x => ({ ...x, plan: 'royal' })); router.push({ pathname: '/routine/plans', params: { status: 'success' } }); }
     } catch { setErr('Checkout couldn’t open. Check your connection and try again.'); }
     setBusy(false);
   };
-  const choose = (i: 0 | 1 | 2) => { haptic('select'); setPick(i); };
+  const choose = (i: Pick) => { haptic('select'); setPick(i); };
   // Royal plans start with a 3-day free trial: $0 today, the first charge 3 days after they sign up.
   const charge = (() => { const d = new Date(Date.now() + 3 * 86400000); return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); })();
   const trial = (price: string, per: string) => [<Text key="b" style={{ fontFamily: F.semibold, color: '#111114' }}>$0 today.</Text>, ` Then ${price} a ${per} from ${charge} unless you cancel.`];
@@ -98,11 +103,14 @@ export function PricingSection({ initial = 1, top, simple }: { initial?: 0 | 1 |
     { name: 'Free trial', line: '4 messages and 1 scan', price: '$0', per: '', was: undefined as string | undefined, to: '/routine/chat',
       has: ['4 messages with Moi', '1 scan of your face or a product'], not: ['Unlimited messages and scans'],
       terms: [<Text key="b" style={{ fontFamily: F.semibold, color: '#111114' }}>$0 today. </Text>, 'No card needed.'] },
-    { name: 'Royal', line: 'Unlimited messages', price: '$6', per: '/mo', to: '/routine/plans',
+    { name: 'Royal Weekly', line: 'Unlimited, week to week', price: '$7', per: '/wk', to: '/routine/plans',
+      has: ['Unlimited messages and scans', 'Every gap in your routine and its fix', 'Cancel any week'], not: [],
+      terms: [<Text key="b" style={{ fontFamily: F.semibold, color: '#111114' }}>$7 a week.</Text>, ' Cancel anytime.'] },
+    { name: 'Royal Monthly', line: 'Unlimited messages', price: '$10', per: '/mo', to: '/routine/plans',
       has: ['Unlimited messages and scans', 'Every gap in your routine and its fix', 'Picks matched to you'], not: [],
-      terms: trial('$6', 'month') },
+      terms: trial('$10', 'month') },
     { name: 'Royal Yearly', line: '$38 a year', price: '$3.17', per: '/mo', badge: 'BEST VALUE', to: '/routine/plans?want=routine_founder',
-      has: ['Everything in Royal', 'Save 47% on the $6 monthly price', ...(founding ? ['Database access for life (first 1,000)'] : [])], not: [],
+      has: ['Everything in Royal', 'Save 68% on the $10 monthly price', ...(founding ? ['Database access for life (first 1,000)'] : [])], not: [],
       terms: trial('$38', 'year') },
   ];
   const p = plans[pick];
@@ -112,7 +120,7 @@ export function PricingSection({ initial = 1, top, simple }: { initial?: 0 | 1 |
       {plans.map((x, i) => {
         const on = pick === i;
         return (
-          <Pressable key={x.name} onPress={() => choose(i as 0 | 1 | 2)} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${x.name}, ${x.price}${x.per ? ' a month' : ''}`}
+          <Pressable key={x.name} onPress={() => choose(i as Pick)} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${x.name}, ${x.price}${x.per === '/wk' ? ' a week' : x.per ? ' a month' : ''}`}
             style={({ hovered, pressed, focused }: any) => ({ flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 20, paddingHorizontal: 20, borderRadius: 22, backgroundColor: pressed ? '#F6F3F5' : '#FFF', borderWidth: on ? 2.5 : 1, borderColor: on ? WINE : hovered ? 'rgba(17,17,20,0.25)' : 'rgba(17,17,20,0.08)', transform: [{ scale: pressed ? 0.99 : 1 }], ...ring(focused) })}>
             <Radio on={on} />
             <View style={{ flex: 1 }}>
@@ -138,6 +146,7 @@ export function PricingSection({ initial = 1, top, simple }: { initial?: 0 | 1 |
     <View style={{ width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 20, gap: 18 }}>
       {top}
       <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: wide ? 52 : 42, lineHeight: wide ? 58 : 48, color: '#111114', marginTop: 8 }}>Pick your plan.</Text>
+      <ShareWeek />
       {list}
       <View style={{ gap: 10, marginTop: 6 }}>
         <Text style={{ fontFamily: F.semibold, fontSize: 13, letterSpacing: 1.6, color: '#111114' }}>{p.name.toUpperCase()} INCLUDES</Text>
@@ -166,7 +175,7 @@ export function PricingSection({ initial = 1, top, simple }: { initial?: 0 | 1 |
       <View style={{ width: '100%', maxWidth: 1120, paddingHorizontal: wide ? 0 : 10 }}>
         {/* The picked plan's sticker, in the section's top-right corner. */}
         <View pointerEvents="none" style={{ position: 'absolute', top: wide ? -30 : -14, right: wide ? 0 : 4 }}>
-          <Image key={pick} source={STICKERS[pick]} resizeMode="contain" style={{ width: wide ? 130 : 66, height: wide ? 112 : 58 }} accessibilityLabel={STICKER_ALT[pick]} />
+          <Image key={pick} source={STICKERS[LEVEL[pick]]} resizeMode="contain" style={{ width: wide ? 130 : 66, height: wide ? 112 : 58 }} accessibilityLabel={STICKER_ALT[LEVEL[pick]]} />
         </View>
         {top}
         <Text style={{ fontFamily: F.semibold, fontSize: 13, letterSpacing: 3, color: '#8A8DA0', textAlign: 'center', marginTop: wide ? 0 : 52 }}>PRICING</Text>
@@ -192,7 +201,7 @@ export function PricingSection({ initial = 1, top, simple }: { initial?: 0 | 1 |
               {plans.map((x, i) => {
                 const on = pick === i;
                 return (
-                  <Pressable key={x.name} onPress={() => choose(i as 0 | 1 | 2)} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${x.name}, ${x.price}${x.per ? ' a month' : ''}`}
+                  <Pressable key={x.name} onPress={() => choose(i as Pick)} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${x.name}, ${x.price}${x.per === '/wk' ? ' a week' : x.per ? ' a month' : ''}`}
                     style={({ hovered, pressed, focused }: any) => ({ flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 20, paddingHorizontal: 20, borderRadius: 22, backgroundColor: pressed ? '#F6F3F5' : '#FFF', borderWidth: on ? 2.5 : 1, borderColor: on ? WINE : hovered ? 'rgba(17,17,20,0.25)' : 'rgba(17,17,20,0.08)', transform: [{ scale: pressed ? 0.99 : 1 }], ...ring(focused) })}>
                     <Radio on={on} />
                     <View style={{ flex: 1 }}>

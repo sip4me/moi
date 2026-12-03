@@ -191,6 +191,7 @@ export default function Start() {
   };
   const next = () => {
     haptic();
+    save(); // every answer is kept on their profile as they go
     if (step < TOTAL - 1) { setStep(step + 1); return; }
     save(); router.push('/routine/plans');
   };

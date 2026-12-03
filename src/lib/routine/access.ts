@@ -8,17 +8,18 @@ import { ensureUser, supabase } from '../supabase';
 import { setRoutine, useRoutine } from './model';
 import { DEMO } from '../demo';
 
-export type RoutinePlan = 'routine_founder' | 'routine_monthly' | 'routine_standard';
+export type RoutinePlan = 'routine_founder' | 'routine_monthly' | 'routine_standard' | 'routine_weekly';
 export const FOUNDING_CAP = 1000;
 export const ROUTINE_PLANS: Record<RoutinePlan, { label: string; price: string; per: string; perks: string[] }> = {
   routine_founder: { label: 'Founding yearly', price: '$38', per: 'year', perks: ['Lifetime access to the product database', '$3.17 a month'] },
-  routine_monthly: { label: 'Monthly', price: '$6', per: 'month', perks: ['Cancel anytime'] },
+  routine_monthly: { label: 'Monthly', price: '$10', per: 'month', perks: ['Cancel anytime'] },
   // The regular price, once someone's 3-day launch offer has ended.
-  routine_standard: { label: 'Monthly', price: '$6', per: 'month', perks: ['Unlimited searches', 'Cancel anytime'] },
+  routine_standard: { label: 'Monthly', price: '$10', per: 'month', perks: ['Unlimited searches', 'Cancel anytime'] },
+  routine_weekly: { label: 'Weekly', price: '$7', per: 'week', perks: ['Cancel any week'] },
 };
 
 // ── Access ────────────────────────────────────────────────────────────────────
-type Access = { loading: boolean; paid: boolean; founder: boolean; spot?: number; declined?: boolean };
+type Access = { loading: boolean; paid: boolean; founder: boolean; spot?: number; declined?: boolean; /** Free week from sharing with 3 friends: when it ends. */ week?: string };
 let access: Access = { loading: true, paid: false, founder: false };
 const subs = new Set<() => void>();
 let loadP: Promise<void> | null = null;
@@ -30,13 +31,16 @@ export function refreshAccess(): Promise<void> {
     const { data } = await sb.auth.getSession();
     const uid = data.session?.user.id;
     if (!uid) { access = { loading: false, paid: false, founder: false }; return; }
-    const [s, f] = await Promise.all([
+    const [s, f, w] = await Promise.all([
       sb.from('subscriptions').select('status, plan').eq('user_id', uid).maybeSingle(),
       sb.from('founders').select('spot').eq('user_id', uid).maybeSingle(),
+      sb.from('ref_rewards').select('until').eq('user_id', uid).maybeSingle(),
     ]);
+    const until = (w.data as { until?: string } | null)?.until;
+    const week = until && new Date(until).getTime() > Date.now() ? until : undefined;
     const st = (s.data as { status?: string } | null)?.status;
     // past_due / unpaid: a renewal charge failed (often not enough balance). Stripe retries; the app asks for a new card.
-    access = { loading: false, paid: st === 'active' || st === 'trialing', founder: !!f.data, spot: (f.data as { spot?: number } | null)?.spot, declined: st === 'past_due' || st === 'unpaid' || st === 'incomplete' };
+    access = { loading: false, paid: st === 'active' || st === 'trialing' || !!week, week, founder: !!f.data, spot: (f.data as { spot?: number } | null)?.spot, declined: st === 'past_due' || st === 'unpaid' || st === 'incomplete' };
   })().catch(() => { access = { ...access, loading: false }; }).finally(() => subs.forEach(f => f()));
   return loadP;
 }
@@ -49,6 +53,33 @@ export function useAccess() {
   const test = !!s.testUnlock;
   useEffect(() => { if ((a.paid || a.founder) && !s.saved) setRoutine(r => ({ ...r, saved: true })); }, [a.paid, a.founder, s.saved]);
   return { ...a, test, ok: a.paid || a.founder || test, loading: a.loading && !test };
+}
+
+// ── Share with 3 friends, get a free week ───────────────────────────────────
+const REF_KEY = 'moi-ref';
+/** Remembers the share code from a link like usemoi.com/?ref=abc1234, so it counts once they pick a plan. */
+export function catchRef() {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+  try { const c = new URLSearchParams(window.location.search).get('ref'); if (c && /^[a-z0-9]{6,8}$/i.test(c)) localStorage.setItem(REF_KEY, c.toLowerCase()); } catch { /* private mode */ }
+}
+/** They picked a plan: count them for the friend who shared Moi. */
+export async function redeemRef() {
+  let c: string | null = null;
+  try { c = Platform.OS === 'web' ? localStorage.getItem(REF_KEY) : null; } catch { /* private mode */ }
+  if (!c) return;
+  const sb = supabase(); if (!sb) return;
+  await ensureUser();
+  await sb.rpc('redeem_ref', { p_code: c }).then(() => { try { localStorage.removeItem(REF_KEY); } catch {} }, () => {});
+}
+/** Their share link and how many friends have joined through it. */
+export async function myShare(create = true): Promise<{ url: string; joined: number; until?: string } | null> {
+  const sb = supabase(); if (!sb) return null;
+  if (create) await ensureUser();
+  else if (!(await sb.auth.getSession()).data.session) return null; // just looking: no account made
+  const [{ data: code }, { data: st }] = await Promise.all([sb.rpc('my_ref_code'), sb.rpc('ref_status')]);
+  if (!code) return null;
+  const s = (st ?? {}) as { joined?: number; until?: string | null };
+  return { url: `https://usemoi.com/?ref=${code}`, joined: s.joined ?? 0, until: s.until ?? undefined };
 }
 
 const open = (url: string) => (Platform.OS === 'web' ? window.location.assign(url) : Linking.openURL(url));

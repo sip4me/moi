@@ -1,21 +1,22 @@
 // Starts a Stripe Checkout for Moi's subscription: 3-day free trial, then the chosen plan.
 // Prices are looked up by lookup key, so no IDs live in code: moi_monthly, moi_yearly, moi_yearly_offer (tracker);
-// routine_monthly ($6/month), routine_founder ($38/year, founding offer with lifetime database access) and
-// routine_yearly ($38/year, once the 1,000 founding spots are gone) and routine_standard ($6/month, the regular
-// price) for Moi Routine. Every plan starts with a 3-day free trial, once per person.
+// routine_weekly ($7/week, no trial), routine_monthly ($10/month), routine_founder ($38/year, founding offer with lifetime database access) and
+// routine_yearly ($38/year, once the 1,000 founding spots are gone) and routine_standard ($10/month, the regular
+// price) for Moi Routine. Monthly and yearly start with a 3-day free trial, once per person; weekly is charged right away.
 // Without STRIPE_SECRET_KEY it answers { configured: false } and the app keeps its test-build behaviour.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const STRIPE = Deno.env.get('STRIPE_SECRET_KEY');
 const SITE = Deno.env.get('SITE_URL') ?? 'https://usemoi.com';
-const PLANS = new Set(['moi_monthly', 'moi_yearly', 'moi_yearly_offer', 'routine_monthly', 'routine_founder', 'routine_yearly', 'routine_standard']);
+const PLANS = new Set(['moi_monthly', 'moi_yearly', 'moi_yearly_offer', 'routine_monthly', 'routine_founder', 'routine_yearly', 'routine_standard', 'routine_weekly']);
 const TRIAL_DAYS = 3;
 const TAX_CODE = 'txcd_10103000'; // Software as a Service (SaaS) - personal use
-const ROUTINE_PRICES: Record<string, { cents: number; interval: 'month' | 'year'; name: string }> = {
-  routine_monthly: { cents: 600, interval: 'month', name: 'Moi Royal · Monthly' },
+const ROUTINE_PRICES: Record<string, { cents: number; interval: 'week' | 'month' | 'year'; name: string }> = {
+  routine_weekly: { cents: 700, interval: 'week', name: 'Moi Royal · Weekly' },
+  routine_monthly: { cents: 1000, interval: 'month', name: 'Moi Royal · Monthly' },
   routine_founder: { cents: 3800, interval: 'year', name: 'Moi Royal · Founding yearly' },
   routine_yearly: { cents: 3800, interval: 'year', name: 'Moi Royal · Yearly' },
-  routine_standard: { cents: 600, interval: 'month', name: 'Moi Royal · Unlimited monthly' },
+  routine_standard: { cents: 1000, interval: 'month', name: 'Moi Royal · Unlimited monthly' },
 };
 
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' };
@@ -96,7 +97,7 @@ Deno.serve(async req => {
       client_reference_id: user.id,
       'line_items[0][price]': price.id,
       'line_items[0][quantity]': '1',
-      ...(hadTrial ? {} : { 'subscription_data[trial_period_days]': String(TRIAL_DAYS) }),
+      ...(hadTrial || plan === 'routine_weekly' ? {} : { 'subscription_data[trial_period_days]': String(TRIAL_DAYS) }),
       'subscription_data[metadata][user_id]': user.id,
       'subscription_data[metadata][plan]': plan,
       'metadata[plan]': plan,

@@ -123,6 +123,20 @@ export default function RoutineProfile() {
 
       <MeSection />
 
+      {/* What they told Moi during onboarding, always kept here. */}
+      {s.prefs?.onb_goal?.length || s.prefs?.onb_spend?.length ? (
+        <SectionCard label="MY GOALS" style={card}>
+          <View>
+            <Row first k="Goal" v={s.prefs?.onb_goal?.[0] ?? 'Not set'} />
+            <Row k="Focus" v={(s.areas ?? []).map(x => AREAS.find(y => y.key === x)?.label ?? x).join(', ') || 'Not set'} />
+            <Row k="Spend a month" v={s.prefs?.onb_spend?.[0] ?? 'Not set'} />
+            <Row k="Products sitting unused" v={s.prefs?.onb_unused?.[0] ?? 'Not set'} />
+            <Row k="Hardest part" v={s.prefs?.onb_pains?.length ? s.prefs.onb_pains.join(', ') : 'Not set'} />
+            <Row k="Change my answers" onPress={() => router.push('/start')} />
+          </View>
+        </SectionCard>
+      ) : null}
+
       <SectionCard label="MY CROWN" style={card}>
         <View>
           <Row first k="Plan" v={plan} onPress={a.ok ? undefined : () => router.push('/routine/plans')} />

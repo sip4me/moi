@@ -3,13 +3,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Image, Linking, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { Btn, Bubble, Shell, SYS, useWide } from '../../components/routine/Kit';
+import { Btn, Bubble, newChatListeners, Shell, SYS, useWide } from '../../components/routine/Kit';
 import { logClick, openStore, storeLinks, withUtm } from '../../lib/routine/affiliate';
 import { takeProductPhoto } from '../../lib/routine/capture';
 import { sendChat, type ChatMsg, type MoiCard } from '../../lib/routine/chat';
 import { shrink } from '../../lib/routine/readLook';
 import { useAccess } from '../../lib/routine/access';
-import { allSteps, CHAT_KEY, getRoutine, itemKey, placeItems, session, setRoutine, useRoutine, type Area, type Item } from '../../lib/routine/model';
+import { allSteps, categoryFromText, CHAT_KEY, isHydrated, getRoutine, itemKey, placeItems, session, setRoutine, useRoutine, type Area, type Item } from '../../lib/routine/model';
 import { enablePush } from '../../lib/push';
 import { syncReady } from '../../lib/routine/nudges';
 import { applyAnswer, type Question } from '../../lib/routine/questions';
@@ -109,6 +109,13 @@ export default function Chat() {
   const [multi, setMulti] = useState<string[]>([]);
   const [added, setAdded] = useState<Record<string, boolean>>({});
   const scroll = useRef<any>(null);
+  // "New chat": start over with Moi's hello, a green "New chat" marker on top, and the old chat cleared from this device.
+  const [fresh, setFresh] = useState(false);
+  useEffect(() => {
+    const start = () => { kept = [START]; AsyncStorage.removeItem(CHAT_KEY).catch(() => {}); setMsgs([{ ...START, id: `hello-${Date.now()}` }]); setMore({}); setOpen({}); setText(''); setFresh(true); };
+    newChatListeners.add(start);
+    return () => { newChatListeners.delete(start); };
+  }, []);
   const landed = useRef(false); // opening a saved chat lands on the latest message
   // The chat sits inside the page's scroller, so on the web the page itself is scrolled to the newest message.
   const toEnd = (animated: boolean) => {
@@ -320,7 +327,7 @@ export default function Chat() {
   const locked = !access.ok;
   // Chat opens once they've picked a plan, Free included. No plan yet: the plans page first.
   const planPicked = !!useRoutine().plan;
-  const gated = !access.loading && !access.ok && !planPicked;
+  const gated = isHydrated() && !access.loading && !access.ok && !planPicked; // wait for the saved plan to load before deciding
   const addBtn = (done: boolean, onPress: () => void) => (
     <Pressable onPress={locked ? () => router.push('/routine/plans') : onPress} disabled={done} accessibilityRole="button"
       accessibilityLabel={done ? 'Added to my routine' : locked ? 'Unlock Royal to add to my routine' : 'Add to my routine'} accessibilityState={{ disabled: done }}
@@ -346,7 +353,8 @@ export default function Chat() {
   const card = (c: MoiCard, n: number) => {
     const web = c.source === 'web';
     const item = c.source === 'moi' ? c.item : null;
-    const category = item ? item.category : (c as any).category ?? 'other';
+    // The marble's picture follows what the pick is: its step and name win over a category that came in missing or wrong.
+    const category = categoryFromText(c.step, item ? item.name : `${(c as any).name ?? ''}`) ?? (item ? item.category : (c as any).category ?? 'other');
     const hex = item ? (COLOUR.includes(item.category) ? shadeOf(item) : undefined) : (c as any).shade_hex ?? undefined;
     const name = item ? item.name : `${(c as any).brand} ${(c as any).name}`;
     const key = item ? itemKey(item) : (c as any).url;
@@ -425,8 +433,15 @@ export default function Chat() {
       </View>
       </View></View>}>
       <ScrollView ref={scroll} onContentSizeChange={() => { if (!landed.current) { landed.current = true; toEnd(false); } }} style={{ width: '100%', maxWidth: 720, alignSelf: 'center' }} contentContainerStyle={{ gap: 12, paddingBottom: 8 }}>
-        {msgs.filter(m => { const k = screenOf(m); return !k || newest[k] === m.id; }).map(m => m.role === 'user' ? (
-          <View key={m.id} style={{ alignSelf: 'flex-end', maxWidth: '80%', gap: 6, padding: m.photo ? 6 : 0, paddingVertical: m.photo ? 6 : 10, paddingHorizontal: m.photo ? 6 : 14, borderRadius: 16, backgroundColor: '#EDE3D3', borderWidth: 1, borderColor: 'rgba(120,90,50,0.10)' }}>
+        {fresh ? (
+          <View accessibilityRole="header" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 4 }}>
+            <View style={{ flex: 1, height: 1, backgroundColor: 'rgba(30,122,70,0.25)' }} />
+            <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '700', fontSize: 13, letterSpacing: 0.3, color: '#1E7A46' }}>New chat</Text>
+            <View style={{ flex: 1, height: 1, backgroundColor: 'rgba(30,122,70,0.25)' }} />
+          </View>
+        ) : null}
+        {msgs.filter(m => { const k = screenOf(m); return !k || newest[k] === m.id; }).map((m, i) => m.role === 'user' ? (
+          <View key={m.id} style={{ alignSelf: 'flex-end', maxWidth: '80%', gap: 6, marginTop: i ? 30 : 0, padding: m.photo ? 6 : 0, paddingVertical: m.photo ? 6 : 10, paddingHorizontal: m.photo ? 6 : 14, borderRadius: 16, backgroundColor: '#EDE3D3', borderWidth: 1, borderColor: 'rgba(120,90,50,0.10)' }}>
             {m.photo ? <Image source={{ uri: m.photo }} style={{ width: 170, height: 170, borderRadius: 14 }} accessibilityLabel="Your inspiration photo" /> : null}
             {m.text ? <Text style={[T, { color: '#1D1D22' }]}>{m.text}</Text> : null}
           </View>

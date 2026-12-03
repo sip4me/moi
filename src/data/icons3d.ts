@@ -70,6 +70,23 @@ export const ICON3D: Record<string, ImageSourcePropType> = {
   trim: require('../../assets/icons3d/trim.png'),
   wash_interval: require('../../assets/icons3d/wash_interval.png'),
   wind_down: require('../../assets/icons3d/wind_down.png'),
+  // Makeup and fragrance (generated in Figma, Dec 2026), so a makeup pick never shows a hair tool.
+  mk_eyeliner: require('../../assets/icons3d/mk_eyeliner.png'),
+  mk_mascara: require('../../assets/icons3d/mk_mascara.png'),
+  mk_lipstick: require('../../assets/icons3d/mk_lipstick.png'),
+  mk_lip_gloss: require('../../assets/icons3d/mk_lip_gloss.png'),
+  mk_blush: require('../../assets/icons3d/mk_blush.png'),
+  mk_foundation: require('../../assets/icons3d/mk_foundation.png'),
+  mk_concealer: require('../../assets/icons3d/mk_concealer.png'),
+  mk_powder: require('../../assets/icons3d/mk_powder.png'),
+  mk_eyeshadow: require('../../assets/icons3d/mk_eyeshadow.png'),
+  mk_brows: require('../../assets/icons3d/mk_brows.png'),
+  mk_highlighter: require('../../assets/icons3d/mk_highlighter.png'),
+  mk_bronzer: require('../../assets/icons3d/mk_bronzer.png'),
+  mk_setting_spray: require('../../assets/icons3d/mk_setting_spray.png'),
+  mk_primer: require('../../assets/icons3d/mk_primer.png'),
+  mk_nail_polish: require('../../assets/icons3d/mk_nail_polish.png'),
+  mk_perfume: require('../../assets/icons3d/mk_perfume.png'),
 };
 
 /** Levers that reuse another icon. */

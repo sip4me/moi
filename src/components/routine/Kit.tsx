@@ -115,6 +115,20 @@ export function useStreak() {
   return r.streak?.days ?? 0;
 }
 
+/** "New chat" in the chat's top bar: the chat page listens and starts over. */
+export const newChatListeners = new Set<() => void>();
+function NewChatButton() {
+  return (
+    <Pressable onPress={() => { haptic('select'); newChatListeners.forEach(f => f()); }} accessibilityRole="button" accessibilityLabel="Start a new chat"
+      style={({ hovered, pressed, focused }: any) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 13, borderRadius: 20,
+        backgroundColor: pressed ? '#D6EEDF' : hovered ? '#E6F5EC' : '#FFFFFF', borderWidth: 1, borderColor: hovered ? 'rgba(30,122,70,0.45)' : 'rgba(30,122,70,0.25)',
+        transform: [{ scale: pressed ? 0.97 : 1 }], shadowColor: '#1F2430', shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, ...(focused ? ({ outlineStyle: 'solid', outlineWidth: 2, outlineColor: '#1E7A46', outlineOffset: 2 } as object) : {}) })}>
+      <Svg width={16} height={16} viewBox="0 0 24 24"><Path d="M12 5v14M5 12h14" stroke="#1E7A46" strokeWidth={2.4} strokeLinecap="round" /></Svg>
+      <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 14, color: '#1E7A46' }}>New chat</Text>
+    </Pressable>
+  );
+}
+
 /** The streak in the chat's top-right corner: a flame and the days in a row. */
 function StreakPill() {
   const days = useStreak();
@@ -268,7 +282,7 @@ export function Shell({ active, children, side, footer, step, hideNav, glass, si
       {r.bag.length ? <BagPill n={r.bag.reduce((t, k) => t + Math.max(1, r.qty?.[k] ?? 1), 0)} /> : null}
       {step && !toasting ? <Text style={[st.meta, r.bag.length ? { marginLeft: 12 } : null]}>{step}</Text> : null}
       {path !== '/routine/chat' && path !== '/routine/plans' ? <AskMoi style={{ marginLeft: 12 }} /> : null}
-      {path === '/routine/chat' ? <View style={{ marginLeft: 12 }}><StreakPill /></View> : null}
+      {path === '/routine/chat' ? <View style={{ marginLeft: 12, flexDirection: 'row', gap: 8 }}><NewChatButton /><StreakPill /></View> : null}
     </View>
   );
   const scrollRef = useRef<ScrollViewInstance>(null);

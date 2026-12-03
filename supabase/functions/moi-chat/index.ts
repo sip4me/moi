@@ -333,7 +333,9 @@ Deno.serve(async req => {
 
     const { data: sub } = await db.from('subscriptions').select('status').eq('user_id', user.id).maybeSingle();
     const { data: founder } = await db.from('founders').select('spot').eq('user_id', user.id).maybeSingle();
-    const royal = !!founder || sub?.status === 'active' || sub?.status === 'trialing';
+    // A free week from sharing Moi with 3 friends counts as Royal while it lasts.
+    const { data: week } = await db.from('ref_rewards').select('until').eq('user_id', user.id).maybeSingle();
+    const royal = !!founder || sub?.status === 'active' || sub?.status === 'trialing' || (!!week?.until && new Date(week.until).getTime() > Date.now());
     royalUser = royal;
     // Free plan: 4 messages, plus 1 photo scan (their face or a product) counted on its own.
     const freeKind = photo ? 'scan_free' : 'chat_free';
