@@ -16,7 +16,7 @@ const shelf = require('../../assets/home-cherub-shelf.webp');
 // Google and Apple sign-up show once they're switched on in Supabase (EXPO_PUBLIC_SOCIAL=1).
 const SOCIAL = process.env.EXPO_PUBLIC_SOCIAL === '1';
 // Counted from Moi's product database (December 2026): 75,084 products, 10,248 with ingredients read, 5,381 shades color-measured.
-const METRIC = 'Picks from 75,000+ products. No brand pays to be picked.';
+const METRIC = 'Picks from 75,000+ products.';
 // The headline's pink, lit from the top: a lighter rose above, the brand wine in the middle, a deeper wine below.
 const HEADLINE_GRADIENT = 'linear-gradient(180deg, #C2577A 0%, #A63A58 45%, #9E3550 60%, #7C2440 100%)';
 
