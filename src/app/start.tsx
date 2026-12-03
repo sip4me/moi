@@ -309,12 +309,12 @@ export default function Start() {
                   })}
                 </View>
                 <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: wide ? 48 : 40, color: '#111114', textAlign: 'center' }}>Great picks!</Text>
-                <Text style={{ fontFamily: F.regular, fontSize: 17, lineHeight: 24, color: '#3A3F52', textAlign: 'center' }}>We’ve made a routine to get you started.</Text>
-                <Pressable onPress={next} accessibilityRole="button" accessibilityLabel="Start my routine"
+                <Text style={{ fontFamily: F.regular, fontSize: 17, lineHeight: 24, color: '#3A3F52', textAlign: 'center' }}>We’ve made a routine to get you there.</Text>
+                <Pressable onPress={next} accessibilityRole="button" accessibilityLabel="Recreate this look"
                   style={({ hovered, pressed, focused }: any) => ({ marginTop: 14, height: 60, paddingHorizontal: 40, minWidth: 260, borderRadius: 30, alignItems: 'center', justifyContent: 'center',
                     backgroundColor: pressed ? '#EFEFF1' : '#FFFFFF', borderWidth: 1, borderColor: hovered ? 'rgba(17,17,20,0.25)' : 'rgba(17,17,20,0.08)', transform: [{ scale: pressed ? 0.97 : hovered ? 1.02 : 1 }],
                     ...({ boxShadow: '0 10px 28px rgba(31,36,48,0.14)', transition: 'transform .14s ease' } as object), ...ring(focused) })}>
-                  <Text style={{ fontFamily: F.bold, fontSize: 19, letterSpacing: -0.3, color: '#111114' }}>Start my routine</Text>
+                  <Text style={{ fontFamily: F.bold, fontSize: 19, letterSpacing: -0.3, color: '#111114' }}>Recreate this look</Text>
                 </Pressable>
                 <Pressable onPress={() => { haptic('select'); save(); setStep(TOTAL - 1); }} accessibilityRole="button" hitSlop={8}
                   style={({ hovered, pressed, focused }: any) => ({ paddingHorizontal: 16, paddingVertical: 8, borderRadius: 12, backgroundColor: pressed ? 'rgba(158,53,80,0.12)' : hovered ? 'rgba(158,53,80,0.06)' : 'transparent', ...ring(focused) })}>
