@@ -172,7 +172,7 @@ export default function Start() {
   const [unused, setUnused] = useState(3);
   const [pains, setPains] = useState<string[]>([]);
   const [shades, setShades] = useState<string[]>([]);
-  const TOTAL = 8; // five questions, what Moi found, then what they could save
+  const TOTAL = 9; // five questions, what Moi found, then what they could save
   const money = (v: number) => (v >= 300 ? '$300+' : `$${v}`);
   const shelf = UNUSED[unused] * AVG_PRODUCT;
   // What they could keep in a year: the products they said go unused (about $18 each), and at least one skipped dud a month.
@@ -197,7 +197,7 @@ export default function Start() {
   };
   // Skip goes straight to the plans. Back from there returns to the first question.
   const skip = () => { haptic(); save(); setStep(0); router.push({ pathname: '/routine/plans', params: { from: 'skip' } }); };
-  const ready = [!!goal, !!area, true, true, pains.length > 0 || shades.length > 0, true, true, true][step];
+  const ready = [!!goal, !!area, true, true, pains.length > 0 || shades.length > 0, true, true, true, true][step];
 
   const titles = [
     'What’s your beauty goal?',
@@ -205,6 +205,7 @@ export default function Start() {
     'How much do you spend on beauty a month?',
     'How many products are sitting unused?',
     'Pick your 3 favorite shades.',
+    '',
     'Here’s what Moi found.',
     'It adds up.',
     'Pick your look.',
@@ -213,7 +214,7 @@ export default function Start() {
   const [full, setFull] = useState(false);
   const theme = useRoutine().theme;
   useEffect(() => { scroller.current?.scrollTo({ y: 0, animated: false }); }, [step]);
-  const subs = ['', 'You can add more later.', 'Moi keeps every pick inside it.', 'Be honest. Everyone has a few.', 'Moi tunes every pick to them.', '', '', 'Make Moi feel like yours.'];
+  const subs = ['', 'You can add more later.', 'Moi keeps every pick inside it.', 'Be honest. Everyone has a few.', 'Moi tunes every pick to them.', '', '', '', 'Make Moi feel like yours.'];
 
   return (
     <View {...fill('glass-bg')} style={{ flex: 1, backgroundColor: '#E6E7E2' }}>
@@ -243,7 +244,7 @@ export default function Start() {
 
           {/* The question scrolls; the header and the Next button stay put. */}
           <ScrollView ref={scroller} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: wide ? 24 : 20, paddingBottom: 28 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-          <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: wide ? 52 : 40, lineHeight: wide ? 58 : 46, color: '#111114', marginTop: wide ? 48 : 34 }}>{titles[step]}</Text>
+          {titles[step] ? <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: wide ? 52 : 40, lineHeight: wide ? 58 : 46, color: '#111114', marginTop: wide ? 48 : 34 }}>{titles[step]}</Text> : null}
           {subs[step] ? <Text style={{ fontFamily: F.regular, fontSize: 16, color: '#4A4F63', marginTop: 8 }}>{subs[step]}</Text> : null}
 
           <View style={{ marginTop: 28, gap: 12 }}>
@@ -278,9 +279,35 @@ export default function Start() {
                 </View>
               </View>
             ) : null}
-            {step === 7 ? <ThemePicker value={theme} onChange={k => setRoutine(r => (r.theme === k ? r : { ...r, theme: k }))} /> : null}
-            {step === 6 ? <Savings yearly={yearly} unused={UNUSED[unused]} spend={money(SPEND[spend])} /> : null}
+            {/* "Great picks!": their 3 shades as glossy marbles, then into their routine (after Spotify's playlist moment). */}
             {step === 5 ? (
+              <View style={{ alignItems: 'center', gap: 18, paddingTop: wide ? 120 : 90 }}>
+                <View style={{ flexDirection: 'row' }} accessibilityElementsHidden importantForAccessibility="no">
+                  {(shades.length ? shades : ['Rose', 'Nude', 'Berry']).slice(0, 3).map((n, i) => {
+                    const hex = SHADES.find(x => x.name === n)?.hex ?? '#C96F7E';
+                    return (
+                      <View key={n} style={{ width: 92, height: 92, borderRadius: 46, marginLeft: i ? -22 : 0, backgroundColor: hex, borderWidth: 4, borderColor: '#F4F3EF', overflow: 'hidden', zIndex: 3 - i,
+                        ...({ backgroundImage: `radial-gradient(60% 50% at 32% 28%, rgba(255,255,255,0.75) 0%, rgba(255,255,255,0) 60%), radial-gradient(80% 70% at 70% 85%, rgba(0,0,0,0.22) 0%, rgba(0,0,0,0) 70%)`, boxShadow: '0 10px 24px rgba(31,36,48,0.18)' } as object) }} />
+                    );
+                  })}
+                </View>
+                <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: wide ? 48 : 40, color: '#111114', textAlign: 'center' }}>Great picks!</Text>
+                <Text style={{ fontFamily: F.regular, fontSize: 17, lineHeight: 24, color: '#3A3F52', textAlign: 'center' }}>We’ve made a routine to get you started.</Text>
+                <Pressable onPress={next} accessibilityRole="button" accessibilityLabel="Start my routine"
+                  style={({ hovered, pressed, focused }: any) => ({ marginTop: 14, height: 60, paddingHorizontal: 40, minWidth: 260, borderRadius: 30, alignItems: 'center', justifyContent: 'center',
+                    backgroundColor: pressed ? '#EFEFF1' : '#FFFFFF', borderWidth: 1, borderColor: hovered ? 'rgba(17,17,20,0.25)' : 'rgba(17,17,20,0.08)', transform: [{ scale: pressed ? 0.97 : hovered ? 1.02 : 1 }],
+                    ...({ boxShadow: '0 10px 28px rgba(31,36,48,0.14)', transition: 'transform .14s ease' } as object), ...ring(focused) })}>
+                  <Text style={{ fontFamily: F.bold, fontSize: 19, letterSpacing: -0.3, color: '#111114' }}>Start my routine</Text>
+                </Pressable>
+                <Pressable onPress={() => { haptic('select'); save(); setStep(TOTAL - 1); }} accessibilityRole="button" hitSlop={8}
+                  style={({ hovered, pressed, focused }: any) => ({ paddingHorizontal: 16, paddingVertical: 8, borderRadius: 12, backgroundColor: pressed ? 'rgba(158,53,80,0.12)' : hovered ? 'rgba(158,53,80,0.06)' : 'transparent', ...ring(focused) })}>
+                  <Text style={{ fontFamily: F.semibold, fontSize: 17, color: WINE }}>Not now</Text>
+                </Pressable>
+              </View>
+            ) : null}
+            {step === 8 ? <ThemePicker value={theme} onChange={k => setRoutine(r => (r.theme === k ? r : { ...r, theme: k }))} /> : null}
+            {step === 7 ? <Savings yearly={yearly} unused={UNUSED[unused]} spend={money(SPEND[spend])} /> : null}
+            {step === 6 ? (
               <View style={{ borderRadius: 32, backgroundColor: 'rgba(255,255,255,0.85)', borderWidth: 1, borderColor: '#FFF', padding: 28, gap: 18 }}>
                 {shelf > 0 ? (
                   <View style={{ alignItems: 'center' }}>
@@ -305,7 +332,7 @@ export default function Start() {
           </ScrollView>
 
           <View style={{ paddingHorizontal: wide ? 24 : 20, paddingTop: 12 }}>
-          <Key label={step === TOTAL - 1 ? 'Pick your plan' : 'Next'} height={58} wide disabled={!ready} onPress={next} chevron={step < TOTAL - 1} />
+          {step === 5 ? null : <Key label={step === TOTAL - 1 ? 'Pick your plan' : 'Next'} height={58} wide disabled={!ready} onPress={next} chevron={step < TOTAL - 1} />}
           </View>
         </View>
       </SafeAreaView>
