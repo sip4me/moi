@@ -180,7 +180,7 @@ export default function Welcome() {
             <View style={{ alignItems: 'center' }}>
               <Logo size={back4 ? 54 : 76} color={C.ink} />
               <Animated.Text style={[{ fontFamily: F.display, fontSize: 24, lineHeight: 30, letterSpacing: 0.2, color: '#9E3550', marginTop: 14, transform: [{ translateY: float.interpolate({ inputRange: [0, 1], outputRange: [0, -6] }) }] }, { opacity: line }]}>beauty is genius</Animated.Text>
-              <Animated.Text style={[{ fontFamily: F.medium, fontSize: 16, lineHeight: 22, color: '#2A2F45', marginTop: 6 }, { opacity: line }]}>Routines for all your beauty ambitions.</Animated.Text>
+              <Animated.Text style={[{ fontFamily: F.medium, fontSize: 16, lineHeight: 22, color: '#2A2F45', marginTop: 6 }, { opacity: line }]}>Routines for every aesthetic ambition.</Animated.Text>
             </View>
             {/* Lovable-style prompt: describe a look or add a photo, then go. */}
             <Animated.View style={[{ gap: 10 }, rise(arrow)]}>
