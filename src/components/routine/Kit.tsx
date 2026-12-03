@@ -12,7 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { icon3d } from '../../data/icons3d';
 import { haptic } from '../../lib/haptics';
 import { ingredientsFromPhoto, itemFromPhoto, submitTyped, takeProductPhoto } from '../../lib/routine/capture';
-import { openStore } from '../../lib/routine/affiliate';
+import { openStore, storeLinks } from '../../lib/routine/affiliate';
 import { KIND_COLOR, KIND_LABEL, MAX_REFRESH, retailerLinks, type Gap } from '../../lib/routine/gaps';
 import { allSteps, AREA_OF, BEAUTY_ROUTINES, CHAT_KEY, type Area, CATEGORY_ICON, CATEGORY_LABEL, classify, DAYS, isHydrated, searchCatalogLocal, searchRemote, setRoutine, useRoutine, TOOL_KINDS, useCatalog, type Item, type RoutineState, type Step } from '../../lib/routine/model';
 import { C, F } from '../../theme';
@@ -1065,6 +1065,13 @@ export function PicksFocus({ gap, picks, inBag, onToggle, more }: { gap: Gap; pi
                   <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 14, lineHeight: 19, color: '#1D1D22' }}>{p.item.name}</Text>
                   <Text style={{ fontFamily: SYS ?? F.medium, fontSize: 12, color: '#6C6A80' }}>{[p.item.price != null ? money(p.item.price) : 'At store', p.match, p.gain ? `+${p.gain} fit` : null].filter(Boolean).join(' · ')}</Text>
                 </View>
+                {/* The store link, right on the pick. */}
+                {storeLinks(p.item)[0] ? (
+                  <Pressable onPress={() => openStore(p.item, storeLinks(p.item)[0], 'gaps')} accessibilityRole="link" accessibilityLabel={`Buy ${p.item.name} at ${storeLinks(p.item)[0].name}`} accessibilityHint="Opens in a new tab"
+                    style={({ hovered, pressed }: any) => ({ height: 30, paddingHorizontal: 10, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? '#EDEDF1' : hovered ? '#F4F4F6' : '#FFFFFF', borderWidth: 1, borderColor: 'rgba(17,17,20,0.14)' })}>
+                    <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 12, color: '#111114' }}>{`${storeLinks(p.item)[0].name} ↗`}</Text>
+                  </Pressable>
+                ) : null}
                 <Pressable {...(on ? {} : fill('chrome-key'))} onPress={() => onToggle(p.item)} accessibilityRole="button" accessibilityLabel={on ? `Remove ${p.item.name} from bag` : `Add ${p.item.name} to bag`}
                   style={{ height: 30, paddingHorizontal: 12, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? '#E5F4EA' : '#DADADA', borderWidth: 1.5, borderColor: on ? '#CDEBD6' : '#161616' }}>
                   <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 12, color: on ? '#1E7B45' : '#111114' }}>{on ? 'Added' : 'Add'}</Text>

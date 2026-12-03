@@ -24,6 +24,8 @@ export default function Gaps() {
   const [filter, setFilter] = useState<'all' | GapKind>('all');
   const [open, setOpen] = useState<string | undefined>(params.g);
   const access = useAccess();
+  // Coming from Find my gaps: open the biggest gap right away, so its picks and store links show without a tap.
+  React.useEffect(() => { if (!open && gaps.length) setOpen([...gaps].sort((x, y) => y.weight - x.weight)[0].id); }, [gaps.length]);
   const toggleBag = (k: string) => { if (!s.bag.includes(k)) celebrate('Added to bag'); setBag(k); };
   const setBag = (k: string) => setRoutine(r => ({ ...r, bag: r.bag.includes(k) ? r.bag.filter(x => x !== k) : [...r.bag, k] }));
 
@@ -80,7 +82,7 @@ export default function Gaps() {
       {/* Big, bold system sans with tight tracking, as in the glass-ball reference. */}
       <View style={{ gap: 10 }}>
         <Text {...({ dataSet: { grad: 'title' } } as any)} style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: wide ? 32 : 26, lineHeight: wide ? 38 : 31, letterSpacing: -0.7, color: '#111114' }}>{gaps.length ? `${gaps.length} gap${gaps.length === 1 ? '' : 's'} ${goals}` : 'No gaps. Nice routine.'}</Text>
-        <Text style={{ fontFamily: SYS ?? F.regular, fontWeight: '400', fontSize: 15, lineHeight: 21, color: '#6E6E78' }}>{`Fit ${score} of 100. Tap a gap for picks.`}</Text>
+        <Text style={{ fontFamily: SYS ?? F.regular, fontWeight: '400', fontSize: 15, lineHeight: 21, color: '#6E6E78' }}>{`Fit ${score} of 100. Your biggest gap is open below; tap any gap for its picks.`}</Text>
       </View>
       {kinds.length > 2 ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{kinds.map(f => <Pill key={f.key} label={f.label} on={filter === f.key} onPress={() => setFilter(f.key)} />)}</View> : null}
       <View style={{ gap: 28, maxWidth: 720 }}>
