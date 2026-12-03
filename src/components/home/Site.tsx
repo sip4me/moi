@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import React, { useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Image, Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Logo } from '../ui';
@@ -11,6 +11,7 @@ import { F } from '../../theme';
 /** usemoi.com site chrome (Figma "Home · laptop / mobile"): the Moi wordmark, the page links, Sign in and Get Moi.
  *  On a laptop the links sit in a row. On a phone they live under a round menu button. */
 
+const CROWN = require('../../../assets/crown-pink.png');
 export const INK = '#2A2F45';
 export const WINE = '#9E3550';
 export const useSiteWide = () => useWindowDimensions().width >= 900;
@@ -52,7 +53,14 @@ export function Key({ label, onPress, height = 46, wide, disabled, chevron }: { 
   return (
     <Pressable {...fill('chrome-key')} onPress={disabled ? undefined : onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }}
       style={({ focused }: any) => ({ height, borderRadius: height / 2, paddingHorizontal: 26, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', backgroundColor: '#C9C9C9', alignSelf: wide ? 'stretch' : 'auto', ...ring(focused) })}>
-      <Text style={{ fontFamily: F.semibold, fontSize: 15, color: '#1F1F1F' }}>{label}</Text>
+      {/Moi$/.test(label) ? (
+        // "Try Moi": the crown sits on the o, tipped over, the way it does in the Moi logo.
+        <Text style={{ fontFamily: F.semibold, fontSize: 15, color: '#1F1F1F' }}>
+          {label.slice(0, -2)}
+          <Text style={{ position: 'relative' } as any}>o<Image source={CROWN} accessibilityElementsHidden style={{ position: 'absolute', left: -1, top: -9, width: 12, height: 12, transform: [{ rotate: '-24deg' }] } as any} /></Text>
+          i
+        </Text>
+      ) : <Text style={{ fontFamily: F.semibold, fontSize: 15, color: '#1F1F1F' }}>{label}</Text>}
       {chevron ? <Text style={{ position: 'absolute', right: 22, fontFamily: F.semibold, fontSize: 18, color: '#1F1F1F' }}>›</Text> : null}
     </Pressable>
   );
