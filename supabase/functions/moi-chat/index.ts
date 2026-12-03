@@ -170,7 +170,8 @@ function brandSite(brand?: string | null): string | null {
 
 const PALETTE_LIST = PALETTE.filter(x => chromaOf(x.lab) >= 6 || /nude|brown|taupe|black|grey|gray|clear/.test(x.w)).map(x => `${x.w} (${describe(x.lab)})`).join('; ');
 
-const system = (ctx: string) => `You are Moi, a warm, sharp beauty routine assistant inside the Moi app. You help people build a hair, skin or makeup routine that fits their habits, budget and the looks they love.
+// Everything before the person's context is the same for every call, so it is cached (with the tools) for 5 minutes.
+const SYSTEM_STATIC = `You are Moi, a warm, sharp beauty routine assistant inside the Moi app. You help people build a hair, skin or makeup routine that fits their habits, budget and the looks they love.
 
 How you work:
 - Learn their habits with tap-to-answer questions. Ask ONE at a time using reply.ask with a key from the question list. Never ask a question that is already answered. Never write the options in your text; the app shows them.
@@ -196,7 +197,11 @@ Question list (key: question [options]):
 ${BANK.map(q => `${q.key}: ${q.q} [${q.options.join(' | ')}]${q.max ? ` (up to ${q.max})` : ''}`).join('\n')}
 
 What Moi knows about them:
-${ctx}`;
+`;
+const system = (ctx: string) => [
+  { type: 'text', text: SYSTEM_STATIC, cache_control: { type: 'ephemeral' } },
+  { type: 'text', text: ctx },
+];
 
 async function searchProducts(input: { category: string; query?: string; shade?: string; shade_hex?: string; finish?: string; max_price?: number; fragrance_free?: boolean }) {
   if (!CATS.includes(input.category)) return { error: 'unknown category' };
@@ -274,14 +279,30 @@ async function checkCards(reply: any) {
   }))).filter(Boolean);
 }
 
-async function claude(messages: unknown[], sys: string) {
+/** Marks the end of the conversation so far as cacheable: the next tool round (and the next message, within
+ *  5 minutes) reads it back at a fraction of the price instead of paying for it again. */
+function withCacheMark(messages: any[]) {
+  if (!messages.length || messages[messages.length - 1].role !== 'user') return messages;
+  const out = messages.slice(0, -1);
+  const last = messages[messages.length - 1];
+  const blocks = typeof last.content === 'string' ? [{ type: 'text', text: last.content }] : [...last.content];
+  const end = blocks.length - 1;
+  blocks[end] = { ...blocks[end], cache_control: { type: 'ephemeral' } };
+  out.push({ ...last, content: blocks });
+  return out;
+}
+
+async function claude(messages: unknown[], sys: unknown) {
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'x-api-key': KEY!, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model: MODEL, max_tokens: 1400, system: sys, tools: TOOLS, tool_choice: { type: 'auto' }, messages }),
+    body: JSON.stringify({ model: MODEL, max_tokens: 1400, system: sys, tools: TOOLS, tool_choice: { type: 'auto' }, messages: withCacheMark(messages as any[]) }),
   });
   const out = await res.json();
   if (!res.ok) throw new Error(`anthropic ${res.status} ${JSON.stringify(out).slice(0, 300)}`);
+  // Cost check: cache_read should be large after the first call in a chat.
+  const u = out.usage ?? {};
+  console.log('usage', JSON.stringify({ in: u.input_tokens, cache_write: u.cache_creation_input_tokens, cache_read: u.cache_read_input_tokens, out: u.output_tokens, web: u.server_tool_use?.web_search_requests ?? 0 }));
   return out as { content: { type: string; id?: string; name?: string; input?: any; text?: string }[]; stop_reason: string };
 }
 
@@ -322,7 +343,8 @@ Deno.serve(async req => {
     const last = !royal && (used as number) >= limit;
 
     const ctx = JSON.stringify(body.context ?? {}).slice(0, 4000);
-    const sys = system(ctx) + (last ? `\n\nThis is their last free message before Moi Royal. Don't ask another question: from what you know so far, show your 2 best picks now (search_products first), each filling a step of the look they want, and end your text by saying Moi Royal unlocks their full routine for this look.` : '');
+    const sys = system(ctx);
+    if (last) sys[1].text += (`\n\nThis is their last free message before Moi Royal. Don't ask another question: from what you know so far, show your 2 best picks now (search_products first), each filling a step of the look they want, and end your text by saying Moi Royal unlocks their full routine for this look.`);
     const messages: any[] = history.map((m, i) => (photo && i === history.length - 1 ? { role: 'user', content: [{ type: 'image', source: { type: 'base64', ...photo } }, { type: 'text', text: m.content }] } : m));
     let reply: any = null;
     for (let turn = 0; turn < 6 && !reply; turn++) {
