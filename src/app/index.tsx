@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Image, Platform, Pressable, Text, TextInput, View } from 'react-native';
 import { INK, Key, SitePage, useSiteWide, WINE } from '../components/home/Site';
 import { FaqSection } from '../components/home/FaqSection';
+import { SiteFooter } from '../components/home/SiteFooter';
 import { PricingSection } from './pricing';
 import Svg, { Path } from 'react-native-svg';
 import { oauth, type Provider } from '../lib/auth';
@@ -100,20 +101,23 @@ function Home() {
         {media}
       </View>
       {/* How it works: three short steps (the nav's "How it works" scrolls here). */}
-      <View nativeID="how-it-works" style={{ width: '100%', maxWidth: 1300, alignSelf: 'center', paddingHorizontal: wide ? 70 : 20, paddingTop: wide ? 96 : 48 }}>
+      <View nativeID="how-it-works" style={{ width: '100%', maxWidth: 760, alignSelf: 'center', paddingHorizontal: wide ? 70 : 20, paddingTop: wide ? 96 : 48 }}>
         <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: wide ? 56 : 40, color: '#111114', textAlign: 'center' }}>How it works</Text>
-        <View style={{ flexDirection: wide ? 'row' : 'column', gap: 16, marginTop: 28 }}>
+        <View style={{ flexDirection: 'column', gap: 14, marginTop: 28 }}>
           {STEPS.map(s => (
-            <View key={s.n} style={{ flex: wide ? 1 : undefined, borderRadius: 24, padding: 24, gap: 8, backgroundColor: 'rgba(255,255,255,0.62)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.9)' }}>
-              <Text style={{ fontFamily: F.display, fontSize: 34, color: WINE }}>{s.n}</Text>
-              <Text style={{ fontFamily: F.semibold, fontSize: 18, color: '#111114' }}>{s.title}</Text>
-              <Text style={{ fontFamily: F.regular, fontSize: 15, lineHeight: 21, color: '#4A4F63' }}>{s.line}</Text>
+            <View key={s.n} style={{ flexDirection: 'row', alignItems: 'center', gap: 20, borderRadius: 24, padding: 24, backgroundColor: 'rgba(255,255,255,0.62)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.9)' }}>
+              <Text style={{ fontFamily: F.display, fontSize: 44, lineHeight: 48, color: WINE, width: 34, textAlign: 'center' }}>{s.n}</Text>
+              <View style={{ flex: 1, gap: 4 }}>
+                <Text style={{ fontFamily: F.semibold, fontSize: 18, color: '#111114' }}>{s.title}</Text>
+                <Text style={{ fontFamily: F.regular, fontSize: 15, lineHeight: 21, color: '#4A4F63' }}>{s.line}</Text>
+              </View>
             </View>
           ))}
         </View>
       </View>
       <PricingSection />
       <FaqSection />
+      <SiteFooter />
     </SitePage>
   );
 }

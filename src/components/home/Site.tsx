@@ -91,9 +91,9 @@ export function SiteNav({ current }: { current?: string }) {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, padding: 4, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.55)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.85)' }}>
         {SITE_LINKS.map(l => <NavLink key={l.label} {...l} current={current === l.label} />)}
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, padding: 4, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.55)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.85)' }}>
         <SignIn />
-        <Key label="Try Moi" onPress={() => go('/routine/chat')} />
+        <Key label="Try Moi" height={42} onPress={() => go('/routine/chat')} />
       </View>
     </View>
   );

@@ -3,6 +3,7 @@ import React from 'react';
 import { Image, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { INK, Key, SitePage, useSiteWide, WINE } from '../components/home/Site';
+import { SiteFooter } from '../components/home/SiteFooter';
 import { useFounding, useOffer } from '../lib/routine/access';
 import { haptic } from '../lib/haptics';
 import { F } from '../theme';
@@ -83,5 +84,5 @@ export function PricingSection() {
 }
 
 export default function Pricing() {
-  return <SitePage current="Pricing"><PricingSection /></SitePage>;
+  return <SitePage current="Pricing"><PricingSection /><SiteFooter /></SitePage>;
 }
