@@ -96,7 +96,7 @@ export function SiteNav({ current }: { current?: string }) {
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, padding: 4, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.55)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.85)' }}>
         <SignIn />
-        <Key label="Try Moi" height={42} onPress={() => go('/routine/chat')} />
+        <Key label="Try Moi" height={42} onPress={() => go('/start')} />
       </View>
     </View>
   );
@@ -132,7 +132,7 @@ export function SiteNav({ current }: { current?: string }) {
               <View style={{ height: 1, backgroundColor: 'rgba(17,17,20,0.08)', marginHorizontal: 12, marginVertical: 8 }} />
               <View style={{ flexDirection: 'row', gap: 10, padding: 8 }}>
                 <SignIn big />
-                <View style={{ flex: 1 }}><Key label="Try Moi" onPress={() => { setOpen(false); go('/routine/chat'); }} wide /></View>
+                <View style={{ flex: 1 }}><Key label="Try Moi" onPress={() => { setOpen(false); go('/start'); }} wide /></View>
               </View>
             </Pressable>
           </SafeAreaView>

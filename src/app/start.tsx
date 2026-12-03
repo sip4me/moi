@@ -1,0 +1,240 @@
+import { router } from 'expo-router';
+import React, { useRef, useState } from 'react';
+import { PanResponder, Platform, Pressable, Text, View } from 'react-native';
+import Svg, { Circle, Path } from 'react-native-svg';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { INK, Key, ring, useSiteWide, WINE } from '../components/home/Site';
+import { SHADES } from '../components/routine/MeCard';
+import { Logo } from '../components/ui';
+import { haptic } from '../lib/haptics';
+import { setRoutine, type Area } from '../lib/routine/model';
+import { fill } from '../lib/routine/shine';
+import { F } from '../theme';
+
+/** usemoi.com/start: five quick questions before the plans, so Moi already knows what to build (after the reference:
+ *  logo and Skip on top, back button and progress bar, one big question, then Next). Answers go into the routine. */
+
+type Opt = { label: string; icon: string };
+const GOALS: Opt[] = [
+  { label: 'Find products that work', icon: 'M5 12.5l4.5 4.5L19 7.5' },
+  { label: 'Build a routine', icon: 'M5 6h14M5 12h14M5 18h9' },
+  { label: 'Recreate a look I love', icon: 'M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.6 6.7 19.4l1.2-6L3.4 9.3l6-.7z' },
+  { label: 'Spend less on beauty', icon: 'M12 3v18M16.5 7.5C16 6 14.3 5 12 5c-2.8 0-4.5 1.4-4.5 3.3 0 4.6 9 2.7 9 7.4 0 1.9-1.8 3.3-4.5 3.3-2.4 0-4.1-1-4.6-2.6' },
+];
+const AREAS: (Opt & { key: Area })[] = [
+  { key: 'skin', label: 'Skin', icon: 'M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z' },
+  { key: 'makeup', label: 'Makeup', icon: 'M9 21h6M10 21V11h4v10M10.5 11l.5-7h2l.5 7' },
+  { key: 'hair', label: 'Hair', icon: 'M7 21c0-6 1-11 5-15M12 21c0-6 1-10 4-13M17 21c0-4 .5-7 2-9' },
+  { key: 'body', label: 'Body', icon: 'M8 4h8l-1 4H9zM9 8c-1 3-1 9 0 12h6c1-3 1-9 0-12' },
+];
+const PAINS: Opt[] = [
+  { label: 'Products that don’t suit me', icon: 'M6 6l12 12M18 6L6 18' },
+  { label: 'Too many choices', icon: 'M4 6h16M4 12h16M4 18h16' },
+  { label: 'Money wasted on duds', icon: 'M3 7h18v10H3zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z' },
+  { label: 'Not sure what I’m missing', icon: 'M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.5' },
+];
+const SPEND = [0, 10, 25, 50, 75, 100, 150, 200, 300];
+const UNUSED = [0, 1, 2, 3, 5, 8, 10, 15, 20];
+const GOAL_LINE: Record<string, string> = {
+  'Find products that work': 'with products that work for you',
+  'Build a routine': 'built step by step',
+  'Recreate a look I love': 'built around the looks you love',
+  'Spend less on beauty': 'that only buys what you need',
+};
+const AVG_PRODUCT = 18; // a typical beauty product, for the "sitting on your shelf" estimate
+
+function Icon({ d, on }: { d: string; on: boolean }) {
+  return (
+    <View style={{ width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? WINE : '#F6EEF1' }}>
+      <Svg width={22} height={22} viewBox="0 0 24 24"><Path d={d} stroke={on ? '#FFF' : WINE} strokeWidth={1.9} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
+    </View>
+  );
+}
+
+function Choice({ o, on, onPress, multi }: { o: Opt; on: boolean; onPress: () => void; multi?: boolean }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole={multi ? 'checkbox' : 'radio'} accessibilityState={{ checked: on }} accessibilityLabel={o.label}
+      style={({ hovered, pressed, focused }: any) => ({ flexDirection: 'row', alignItems: 'center', gap: 16, padding: 14, paddingRight: 20, borderRadius: 24, backgroundColor: pressed ? '#FBF6F8' : '#FFF', borderWidth: on ? 2 : 1, borderColor: on ? WINE : hovered ? 'rgba(17,17,20,0.2)' : 'rgba(17,17,20,0.07)', shadowColor: '#2A2F45', shadowOpacity: 0.06, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, transform: [{ scale: pressed ? 0.99 : 1 }], ...ring(focused) })}>
+      <Icon d={o.icon} on={on} />
+      <Text style={{ flex: 1, fontFamily: F.semibold, fontSize: 18, color: '#111114' }}>{o.label}</Text>
+      <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: on ? WINE : 'rgba(17,17,20,0.2)', alignItems: 'center', justifyContent: 'center', backgroundColor: on ? WINE : 'transparent' }}>
+        {on ? <Svg width={14} height={14} viewBox="0 0 24 24"><Path d="M5 12.5l4.5 4.5L19 7.5" stroke="#FFF" strokeWidth={3} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg> : null}
+      </View>
+    </Pressable>
+  );
+}
+
+/** A stepped slider (after the reference): big number on top, dots along the track, ends labelled. */
+function Slider({ steps, value, onChange, show, unit, left, right }: { steps: number[]; value: number; onChange: (i: number) => void; show: (v: number) => string; unit: string; left: string; right: string }) {
+  const [w, setW] = useState(1);
+  const dragging = useRef(false);
+  const pick = (x: number) => { const i = Math.max(0, Math.min(steps.length - 1, Math.round((x / w) * (steps.length - 1)))); if (i !== value) { haptic('select'); onChange(i); } };
+  // Web: pointer events on the track (click or drag). Phones in the native app: a pan responder.
+  const fromPointer = (e: any) => { const r = e.currentTarget.getBoundingClientRect(); pick(e.clientX - r.left); };
+  const web = Platform.OS === 'web' ? {
+    onPointerDown: (e: any) => { dragging.current = true; e.currentTarget.setPointerCapture?.(e.pointerId); fromPointer(e); },
+    onPointerMove: (e: any) => { if (dragging.current) fromPointer(e); },
+    onPointerUp: () => { dragging.current = false; },
+  } : {};
+  const x0 = useRef(0);
+  const pan = useRef(PanResponder.create({
+    onStartShouldSetPanResponder: () => Platform.OS !== 'web', onMoveShouldSetPanResponder: () => Platform.OS !== 'web',
+    onPanResponderGrant: e => { x0.current = e.nativeEvent.locationX; pick(x0.current); },
+    onPanResponderMove: (_, g) => pick(x0.current + g.dx),
+  })).current;
+  const pct = value / (steps.length - 1);
+  return (
+    <View style={{ borderRadius: 32, backgroundColor: 'rgba(255,255,255,0.85)', borderWidth: 1, borderColor: '#FFF', padding: 28, paddingBottom: 22, shadowColor: '#2A2F45', shadowOpacity: 0.07, shadowRadius: 24, shadowOffset: { width: 0, height: 10 } }}>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: 8 }}>
+        <Text style={{ fontFamily: F.bold, fontSize: 72, lineHeight: 80, letterSpacing: -2, color: '#111114' }}>{show(steps[value])}</Text>
+        <Text style={{ fontFamily: F.medium, fontSize: 22, color: '#4A4F63' }}>{unit}</Text>
+      </View>
+      <View accessibilityRole="adjustable" accessibilityLabel={`${show(steps[value])} ${unit}`}
+        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+        onAccessibilityAction={e => onChange(Math.max(0, Math.min(steps.length - 1, value + (e.nativeEvent.actionName === 'increment' ? 1 : -1))))}
+        {...({ tabIndex: 0, onKeyDown: (e: any) => { if (e.key === 'ArrowRight') onChange(Math.min(steps.length - 1, value + 1)); if (e.key === 'ArrowLeft') onChange(Math.max(0, value - 1)); } } as object)}
+        onLayout={e => setW(e.nativeEvent.layout.width)} {...pan.panHandlers} {...(web as object)}
+        style={{ height: 44, justifyContent: 'center', marginTop: 18, ...({ cursor: 'pointer', touchAction: 'none' } as object) }}>
+        <View style={{ height: 14, borderRadius: 7, backgroundColor: '#F1EAEE' }} />
+        <View style={{ position: 'absolute', left: 0, width: `${pct * 100}%`, height: 14, borderRadius: 7, backgroundColor: WINE }} />
+        {steps.map((_, i) => <View key={i} pointerEvents="none" style={{ position: 'absolute', left: `${(i / (steps.length - 1)) * 100}%`, marginLeft: -2.5, width: 5, height: 5, borderRadius: 3, backgroundColor: i <= value ? 'rgba(255,255,255,0.85)' : 'rgba(158,53,80,0.25)' }} />)}
+        <View pointerEvents="none" style={{ position: 'absolute', left: `${pct * 100}%`, marginLeft: -20, width: 40, height: 40, borderRadius: 20, backgroundColor: '#FFF', borderWidth: 3, borderColor: WINE, alignItems: 'center', justifyContent: 'center', shadowColor: WINE, shadowOpacity: 0.3, shadowRadius: 10 }}>
+          <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: WINE }} />
+        </View>
+      </View>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 }}>
+        <Text style={{ fontFamily: F.medium, fontSize: 15, color: '#6C6F7E' }}>{left}</Text>
+        <Text style={{ fontFamily: F.medium, fontSize: 15, color: '#6C6F7E' }}>{right}</Text>
+      </View>
+    </View>
+  );
+}
+
+export default function Start() {
+  const wide = useSiteWide();
+  const [step, setStep] = useState(0);
+  const [goal, setGoal] = useState<string | null>(null);
+  const [area, setArea] = useState<Area | null>(null);
+  const [spend, setSpend] = useState(3);
+  const [unused, setUnused] = useState(3);
+  const [pains, setPains] = useState<string[]>([]);
+  const [shades, setShades] = useState<string[]>([]);
+  const TOTAL = 6; // five questions, then what Moi found
+  const money = (v: number) => (v >= 300 ? '$300+' : `$${v}`);
+  const shelf = UNUSED[unused] * AVG_PRODUCT;
+
+  const save = () => {
+    const sp = SPEND[spend];
+    const budget = sp < 25 ? 'Under $25' : sp <= 60 ? '$25–60' : sp <= 120 ? '$60–120' : 'No limit';
+    setRoutine(r => ({
+      ...r, welcomed: true,
+      ...(area ? { areas: [area] } : {}),
+      hair: { ...r.hair, budget: r.hair.budget ?? budget },
+      prefs: { ...(r.prefs ?? {}), onb_goal: goal ? [goal] : [], onb_pains: pains, onb_spend: [money(sp)], onb_unused: [String(UNUSED[unused])] },
+      me: { ...(r.me ?? {}), ...(shades.length ? { shades } : {}) },
+    }));
+  };
+  const next = () => {
+    haptic();
+    if (step < TOTAL - 1) { setStep(step + 1); return; }
+    save(); router.push('/routine/plans');
+  };
+  const skip = () => { haptic(); save(); router.push('/routine/chat'); };
+  const ready = [!!goal, !!area, true, true, pains.length > 0 || shades.length > 0, true][step];
+
+  const titles = [
+    'What’s your beauty goal?',
+    'Where should Moi start?',
+    'How much do you spend on beauty a month?',
+    'How many products are sitting unused?',
+    'Pick your 3 favorite shades.',
+    'Here’s what Moi found.',
+  ];
+  const subs = ['', 'You can add more later.', 'Moi keeps every pick inside it.', 'Be honest. Everyone has a few.', 'Moi tunes every pick to them.', ''];
+
+  return (
+    <View {...fill('glass-bg')} style={{ flex: 1, backgroundColor: '#E6E7E2' }}>
+      <SafeAreaView style={{ flex: 1 }}>
+        <View style={{ flex: 1, width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: wide ? 24 : 20, paddingTop: 18, paddingBottom: 24 }}>
+          {/* Logo and Skip */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Pressable onPress={() => router.push('/')} accessibilityRole="link" accessibilityLabel="Moi home" style={({ focused }: any) => ({ borderRadius: 8, ...ring(focused) })}>
+              <Logo size={34} color="#111114" />
+            </Pressable>
+            <Pressable onPress={skip} accessibilityRole="button" hitSlop={10} style={({ hovered, pressed, focused }: any) => ({ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, backgroundColor: pressed ? 'rgba(17,17,20,0.1)' : hovered ? 'rgba(17,17,20,0.05)' : 'transparent', ...ring(focused) })}>
+              <Text style={{ fontFamily: F.semibold, fontSize: 16, color: INK }}>Skip</Text>
+            </Pressable>
+          </View>
+          {/* Back and progress */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 18 }}>
+            <Pressable onPress={() => { haptic('select'); step ? setStep(step - 1) : router.back(); }} accessibilityRole="button" accessibilityLabel="Back"
+              style={({ hovered, pressed, focused }: any) => ({ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? '#EFEFF1' : '#FFF', borderWidth: 1, borderColor: hovered ? 'rgba(17,17,20,0.2)' : 'rgba(17,17,20,0.08)', ...ring(focused) })}>
+              <Svg width={18} height={18} viewBox="0 0 24 24"><Path d="M15 5l-7 7 7 7" stroke="#111114" strokeWidth={2.2} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
+            </Pressable>
+            <View accessibilityRole="progressbar" accessibilityValue={{ min: 1, max: TOTAL, now: step + 1 }} style={{ flex: 1, flexDirection: 'row', gap: 6 }}>
+              {Array.from({ length: TOTAL }).map((_, i) => <View key={i} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: i <= step ? WINE : 'rgba(255,255,255,0.9)' }} />)}
+            </View>
+          </View>
+
+          <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: wide ? 52 : 40, lineHeight: wide ? 58 : 46, color: '#111114', marginTop: wide ? 48 : 34 }}>{titles[step]}</Text>
+          {subs[step] ? <Text style={{ fontFamily: F.regular, fontSize: 16, color: '#4A4F63', marginTop: 8 }}>{subs[step]}</Text> : null}
+
+          <View style={{ marginTop: 28, gap: 12 }}>
+            {step === 0 ? GOALS.map(o => <Choice key={o.label} o={o} on={goal === o.label} onPress={() => { haptic('select'); setGoal(o.label); }} />) : null}
+            {step === 1 ? AREAS.map(o => <Choice key={o.key} o={o} on={area === o.key} onPress={() => { haptic('select'); setArea(o.key); }} />) : null}
+            {step === 2 ? <Slider steps={SPEND} value={spend} onChange={setSpend} show={money} unit="a month" left="$0" right="$300+" /> : null}
+            {step === 3 ? <Slider steps={UNUSED} value={unused} onChange={setUnused} show={v => (v >= 20 ? '20+' : String(v))} unit={UNUSED[unused] === 1 ? 'product' : 'products'} left="None" right="20+" /> : null}
+            {step === 4 ? (
+              <View style={{ borderRadius: 32, backgroundColor: 'rgba(255,255,255,0.85)', borderWidth: 1, borderColor: '#FFF', padding: 20 }}>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center' }}>
+                  {SHADES.map(sh => {
+                    const i = shades.indexOf(sh.name); const on = i >= 0;
+                    return (
+                      <Pressable key={sh.name} onPress={() => { haptic('select'); setShades(on ? shades.filter(x => x !== sh.name) : shades.length >= 3 ? [...shades.slice(1), sh.name] : [...shades, sh.name]); }}
+                        accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={sh.name}
+                        style={({ hovered, pressed, focused }: any) => ({ width: 76, alignItems: 'center', gap: 6, paddingVertical: 8, borderRadius: 18, backgroundColor: on ? '#F6EEF1' : hovered ? '#F7F7F9' : 'transparent', transform: [{ scale: pressed ? 0.96 : 1 }], ...ring(focused) })}>
+                        <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: sh.hex, borderWidth: on ? 3 : 1, borderColor: on ? '#111114' : 'rgba(0,0,0,0.08)', alignItems: 'center', justifyContent: 'center' }}>
+                          {on ? <Text style={{ fontFamily: F.bold, fontSize: 15, color: '#FFF' }}>{i + 1}</Text> : null}
+                        </View>
+                        <Text style={{ fontFamily: on ? F.semibold : F.regular, fontSize: 12, color: '#3A3F52' }}>{sh.name}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+                <View style={{ height: 1, backgroundColor: 'rgba(17,17,20,0.07)', marginVertical: 16 }} />
+                <Text style={{ fontFamily: F.semibold, fontSize: 16, color: '#111114', marginBottom: 10 }}>What’s been hardest?</Text>
+                <View style={{ gap: 8 }}>
+                  {PAINS.map(o => <Choice key={o.label} o={o} multi on={pains.includes(o.label)} onPress={() => { haptic('select'); setPains(pains.includes(o.label) ? pains.filter(x => x !== o.label) : [...pains, o.label]); }} />)}
+                </View>
+              </View>
+            ) : null}
+            {step === 5 ? (
+              <View style={{ borderRadius: 32, backgroundColor: 'rgba(255,255,255,0.85)', borderWidth: 1, borderColor: '#FFF', padding: 28, gap: 18 }}>
+                {shelf > 0 ? (
+                  <View style={{ alignItems: 'center' }}>
+                    <Text style={{ fontFamily: F.bold, fontSize: 64, letterSpacing: -2, color: WINE }}>${shelf}</Text>
+                    <Text style={{ fontFamily: F.medium, fontSize: 16, color: '#4A4F63', textAlign: 'center' }}>is about what’s sitting unused on your shelf.</Text>
+                  </View>
+                ) : null}
+                {[
+                  `A ${area ?? 'beauty'} routine ${GOAL_LINE[goal ?? ''] ?? 'built around you'}`,
+                  `Picks inside your ${money(SPEND[spend])} a month`,
+                  shades.length ? `Every color tuned to ${shades.join(', ')}` : 'Colors tuned to your shades',
+                  'Only what’s missing, so nothing else goes unused',
+                ].map(t => (
+                  <View key={t} style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+                    <Svg width={22} height={22} viewBox="0 0 24 24"><Circle cx={12} cy={12} r={11} fill={WINE} /><Path d="M7 12.5l3.2 3.2L17 9" stroke="#FFF" strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
+                    <Text style={{ flex: 1, fontFamily: F.medium, fontSize: 17, color: '#111114' }}>{t}</Text>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+          </View>
+
+          <View style={{ flex: 1, minHeight: 28 }} />
+          <Key label={step === TOTAL - 1 ? 'See my plan' : 'Next'} height={58} wide disabled={!ready} onPress={next} chevron={step < TOTAL - 1} />
+        </View>
+      </SafeAreaView>
+    </View>
+  );
+}

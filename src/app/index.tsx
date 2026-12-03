@@ -94,7 +94,7 @@ function Home() {
           <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: wide ? 108 : 64, lineHeight: wide ? 118 : 76, color: WINE, textAlign: 'center', ...(Platform.OS === 'web' ? ({ backgroundImage: HEADLINE_GRADIENT, WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent', color: 'transparent', paddingBottom: 6, WebkitTextStroke: '1.2px rgba(158,53,80,0.6)' } as object) : {}) }}>Beauty is genius.</Text>
           <Text style={{ fontFamily: F.display, fontSize: wide ? 30 : 23, color: INK, marginTop: wide ? 18 : 8, textAlign: 'center' }}>Routines for every aesthetic ambition.</Text>
           <View style={{ marginTop: wide ? 26 : 18, alignItems: 'center', gap: 10, marginBottom: wide ? 44 : 24 }}>
-            <Key label="Start free trial" height={52} onPress={() => router.push('/routine/chat')} />
+            <Key label="Start free trial" height={52} onPress={() => router.push('/start')} />
             <Text style={{ fontFamily: F.medium, fontSize: 12, letterSpacing: 0.2, color: '#6C6F7E', textAlign: 'center' }}>{METRIC}</Text>
           </View>
           {card}
