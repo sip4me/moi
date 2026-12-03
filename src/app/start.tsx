@@ -51,6 +51,23 @@ const FACES: Record<string, any> = {
   Red: require('../../assets/faces/face_red.jpg'),
   Cocoa: require('../../assets/faces/face_cocoa.jpg'),
 };
+/** Looks matched to a shade (for now Moi-made; later, pins from Moi's Pinterest boards). */
+const SHADE_LOOK: Record<string, { name: string; tags: string[] }> = {
+  Nude: { name: 'Soft nude glow', tags: ['Nude lip', 'Satin', 'Everyday'] },
+  Peach: { name: 'Peachy fresh', tags: ['Peach cheek', 'Dewy', 'Daytime'] },
+  Coral: { name: 'Coral pop', tags: ['Coral lip', 'Glossy', 'Summer'] },
+  Terracotta: { name: 'Sunbaked terracotta', tags: ['Terracotta', 'Matte', 'Warm'] },
+  Bronze: { name: 'Bronzed eyes', tags: ['Bronze lid', 'Shimmer', 'Evening'] },
+  Gold: { name: 'Golden hour', tags: ['Gold lid', 'Shimmer', 'Glam'] },
+  Rose: { name: 'Rosy everyday', tags: ['Rose lip', 'Soft', 'Everyday'] },
+  Mauve: { name: 'Mauve mood', tags: ['Mauve lip', 'Satin', 'Office'] },
+  Berry: { name: 'Berry stain', tags: ['Berry lip', 'Velvet', 'Date night'] },
+  Plum: { name: 'Plum noir', tags: ['Plum lip', 'Matte', 'Bold'] },
+  Red: { name: 'Classic red', tags: ['Red lip', 'Matte', 'Statement'] },
+  Cocoa: { name: 'Cocoa brown', tags: ['Brown lip', '90s', 'Warm'] },
+};
+/** Moi's Pinterest page (set EXPO_PUBLIC_PINTEREST_URL). Each look links to its pin once the boards are synced. */
+const PINTEREST_URL = process.env.EXPO_PUBLIC_PINTEREST_URL ?? '';
 const GOAL_LINE: Record<string, string> = {
   'Find products that work': 'with products that work for you',
   'Build a routine': 'built step by step',
@@ -187,7 +204,7 @@ export default function Start() {
   const [unused, setUnused] = useState(3);
   const [pains, setPains] = useState<string[]>([]);
   const [shades, setShades] = useState<string[]>([]);
-  const TOTAL = 9; // five questions, what Moi found, then what they could save
+  const TOTAL = 10; // five questions, what Moi found, then what they could save
   const money = (v: number) => (v >= 300 ? '$300+' : `$${v}`);
   const shelf = UNUSED[unused] * AVG_PRODUCT;
   // What they could keep in a year: the products they said go unused (about $18 each), and at least one skipped dud a month.
@@ -212,7 +229,8 @@ export default function Start() {
   };
   // Skip goes straight to the plans. Back from there returns to the first question.
   const skip = () => { haptic(); save(); setStep(0); router.push({ pathname: '/routine/plans', params: { from: 'skip' } }); };
-  const ready = [!!goal, !!area, true, true, pains.length > 0 || shades.length > 0, true, true, true, true][step];
+  const [picked, setPicked] = useState<string | null>(null);
+  const ready = [!!goal, !!area, true, true, pains.length > 0 || shades.length > 0, true, !!picked, true, true, true][step];
 
   const titles = [
     'What’s your beauty goal?',
@@ -221,6 +239,7 @@ export default function Start() {
     'How many products are sitting unused?',
     'Pick your 3 favorite shades.',
     '',
+    'Your 3 looks.',
     'Here’s what Moi found.',
     'It adds up.',
     'Pick your look.',
@@ -229,7 +248,7 @@ export default function Start() {
   const [full, setFull] = useState(false);
   const theme = useRoutine().theme;
   useEffect(() => { scroller.current?.scrollTo({ y: 0, animated: false }); }, [step]);
-  const subs = ['', 'You can add more later.', 'Moi keeps every pick inside it.', 'Be honest. Everyone has a few.', 'Moi tunes every pick to them.', '', '', '', 'Make Moi feel like yours.'];
+  const subs = ['', 'You can add more later.', 'Moi keeps every pick inside it.', 'Be honest. Everyone has a few.', 'Moi tunes every pick to them.', '', 'Matched to your shades. Pick one to recreate.', '', '', 'Make Moi feel like yours.'];
 
   return (
     <View {...fill('glass-bg')} style={{ flex: 1, backgroundColor: '#E6E7E2' }}>
@@ -322,9 +341,42 @@ export default function Start() {
                 </Pressable>
               </View>
             ) : null}
-            {step === 8 ? <ThemePicker value={theme} onChange={k => setRoutine(r => (r.theme === k ? r : { ...r, theme: k }))} /> : null}
-            {step === 7 ? <Savings yearly={yearly} unused={UNUSED[unused]} spend={money(SPEND[spend])} /> : null}
+            {/* "Your 3 looks": matched to their shades, each from Moi's Pinterest. Pick one to recreate (no Pinterest login needed). */}
             {step === 6 ? (
+              <View style={{ gap: 14, marginTop: 6 }} accessibilityRole="radiogroup">
+                {(shades.length ? shades : ['Rose', 'Nude', 'Berry']).slice(0, 3).map(n => {
+                  const look = SHADE_LOOK[n] ?? { name: n, tags: [n] };
+                  const on = picked === n;
+                  return (
+                    <Pressable key={n} onPress={() => { haptic('select'); setPicked(n); setRoutine(r => ({ ...r, lookText: look.name })); }}
+                      accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${look.name}. ${look.tags.join(', ')}`} {...({ 'aria-checked': on } as object)}
+                      style={({ hovered, pressed, focused }: any) => ({ flexDirection: 'row', gap: 14, padding: 10, borderRadius: 24, backgroundColor: '#FFF', borderWidth: on ? 2.5 : 1, borderColor: on ? WINE : hovered ? 'rgba(17,17,20,0.25)' : 'rgba(17,17,20,0.08)', transform: [{ scale: pressed ? 0.99 : 1 }], ...ring(focused) })}>
+                      <View style={{ width: wide ? 140 : 108, height: wide ? 170 : 132, borderRadius: 16, overflow: 'hidden', backgroundColor: SHADES.find(x => x.name === n)?.hex ?? '#DDD' }}>
+                        {FACES[n] ? <Image source={FACES[n]} style={{ width: '100%', height: '100%' }} resizeMode="cover" /> : null}
+                        {/* Says where it's from: Moi's Pinterest (only once the looks really come from the boards). */}
+                        {PINTEREST_URL ? <View style={{ position: 'absolute', left: 6, bottom: 6, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 7, paddingVertical: 3, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.92)' }}>
+                          <Svg width={11} height={11} viewBox="0 0 24 24"><Circle cx={12} cy={12} r={11} fill="#E60023" /><Path d="M12.3 5.5c-3.6 0-5.4 2.6-5.4 4.7 0 1.3.5 2.4 1.5 2.8.2.1.3 0 .4-.2l.1-.6c.1-.2 0-.3-.1-.5-.3-.4-.5-.9-.5-1.6 0-2 1.5-3.8 4-3.8 2.2 0 3.4 1.3 3.4 3.1 0 2.4-1 4.4-2.6 4.4-.9 0-1.5-.7-1.3-1.6.2-1 .7-2.2.7-2.9 0-.7-.4-1.2-1.1-1.2-.9 0-1.6.9-1.6 2.2 0 .8.3 1.3.3 1.3l-1 4.4c-.3 1.3 0 2.9 0 3 0 .1.1.1.2 0 .1-.1 1-1.3 1.4-2.5l.5-2.1c.3.5 1 .9 1.8.9 2.4 0 4-2.2 4-5.1 0-2.2-1.9-4.3-4.7-4.3z" fill="#FFF" /></Svg>
+                          <Text style={{ fontFamily: F.semibold, fontSize: 10.5, color: '#111114' }}>Pinterest</Text>
+                        </View> : null}
+                      </View>
+                      <View style={{ flex: 1, justifyContent: 'center', gap: 8 }}>
+                        <Text style={{ fontFamily: F.semibold, fontSize: 18, color: '#111114' }}>{look.name}</Text>
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                          {look.tags.map(t => <View key={t} style={{ paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999, backgroundColor: '#F4F1F2' }}><Text style={{ fontFamily: F.medium, fontSize: 12, color: '#4A4F63' }}>{t}</Text></View>)}
+                        </View>
+                        <Text style={{ fontFamily: F.semibold, fontSize: 14, color: on ? WINE : '#4A4F63' }}>{on ? '✓ Recreating this look' : 'Recreate this look'}</Text>
+                        {PINTEREST_URL ? (
+                          <Text accessibilityRole="link" onPress={() => { if (typeof window !== 'undefined') window.open(PINTEREST_URL, '_blank', 'noopener'); }} style={{ fontFamily: F.medium, fontSize: 12.5, color: '#4A4F63', textDecorationLine: 'underline' }}>View on Pinterest ↗</Text>
+                        ) : null}
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ) : null}
+            {step === 9 ? <ThemePicker value={theme} onChange={k => setRoutine(r => (r.theme === k ? r : { ...r, theme: k }))} /> : null}
+            {step === 8 ? <Savings yearly={yearly} unused={UNUSED[unused]} spend={money(SPEND[spend])} /> : null}
+            {step === 7 ? (
               <View style={{ borderRadius: 32, backgroundColor: 'rgba(255,255,255,0.85)', borderWidth: 1, borderColor: '#FFF', padding: 28, gap: 18 }}>
                 {shelf > 0 ? (
                   <View style={{ alignItems: 'center' }}>
