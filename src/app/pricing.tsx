@@ -91,17 +91,17 @@ export function PricingSection({ initial = 1, top, simple }: { initial?: 0 | 1 |
     setBusy(false);
   };
   const choose = (i: 0 | 1 | 2) => { haptic('select'); setPick(i); };
-  const ROYAL = ['Unlimited questions with Moi', 'Every gap in your routine and its fix', 'Picks matched to your hair, skin and budget', 'Hair scans that track change over time'];
+  // Short on purpose: one line per plan, at most three things it includes.
   const plans = [
-    { name: 'Free', line: '4 messages and 1 scan', price: '$0', per: '', to: '/routine/chat',
-      has: ['4 messages with Moi', '1 scan of your face or a product you own', 'Build your routine, step by step'], not: ['Unlimited questions with Moi', 'Every gap and its fix'],
+    { name: 'Free trial', line: '4 messages and 1 scan', price: '$0', per: '', to: '/routine/chat',
+      has: ['4 messages with Moi', '1 scan of your face or a product'], not: ['Unlimited messages and scans'],
       terms: [<Text key="b" style={{ fontFamily: F.semibold, color: '#111114' }}>$0 today. </Text>, 'No card needed.'] },
-    { name: 'Royal', line: 'Unlimited questions and picks', price: launch ? '$4' : '$10', was: launch ? '$10' : undefined, per: '/mo', badge: launch ? 'LAUNCH OFFER' : undefined, to: '/routine/plans',
-      has: ROYAL, not: [],
-      terms: [<Text key="b" style={{ fontFamily: F.semibold, color: '#111114' }}>{launch ? '$4 a month' : '$10 a month'}</Text>, launch ? ' at the launch price. Cancel anytime.' : '. Cancel anytime.'] },
-    { name: 'Royal Yearly', line: '$29.74 billed once a year', price: '$2.48', per: '/mo', badge: 'BEST VALUE', to: '/routine/plans?want=routine_founder',
-      has: [...ROYAL.slice(0, 2), 'Save 38% on the monthly price', ...(founding ? ['Product database access for life (first 1,000 members)'] : [])], not: [],
-      terms: [<Text key="b" style={{ fontFamily: F.semibold, color: '#111114' }}>$29.74 a year.</Text>, ' That’s $2.48 a month. Cancel anytime.'] },
+    { name: 'Royal', line: 'Unlimited messages', price: launch ? '$3' : '$6', was: launch ? '$6' : undefined, per: '/mo', badge: launch ? 'LAUNCH OFFER' : undefined, to: '/routine/plans',
+      has: ['Unlimited messages and scans', 'Every gap in your routine and its fix', 'Picks matched to you'], not: [],
+      terms: [<Text key="b" style={{ fontFamily: F.semibold, color: '#111114' }}>{launch ? '$3 a month' : '$6 a month'}</Text>, launch ? ' at the launch price. Cancel anytime.' : '. Cancel anytime.'] },
+    { name: 'Royal Yearly', line: '$38 a year', price: '$3.17', per: '/mo', badge: launch ? undefined : 'BEST VALUE', to: '/routine/plans?want=routine_founder',
+      has: ['Everything in Royal', 'Save 47% on the $6 monthly price', ...(founding ? ['Database access for life (first 1,000)'] : [])], not: [],
+      terms: [<Text key="b" style={{ fontFamily: F.semibold, color: '#111114' }}>$38 a year.</Text>, ' Cancel anytime.'] },
   ];
   const p = plans[pick];
   const link = (label: string, href: string) => <Text accessibilityRole="link" onPress={() => router.push(href as any)} {...({ dataSet: { ink: 'link' } } as object)} style={{ textDecorationLine: 'underline', color: INK }}>{label}</Text>;
@@ -152,10 +152,10 @@ export function PricingSection({ initial = 1, top, simple }: { initial?: 0 | 1 |
           </View>
         ))}
       </View>
-      <Text style={{ fontFamily: F.regular, fontSize: 13, color: '#5E6272', textAlign: 'center', marginTop: 8 }}>Cancel anytime from your profile. {link('Terms', '/terms')} · {link('Privacy', '/privacy')}</Text>
-      <Key label={busy ? 'Opening checkout…' : 'Try Moi'} height={58} wide disabled={busy} onPress={go} />
+      <View style={{ marginTop: 10 }}><Key label={busy ? 'Opening checkout…' : 'Try Moi'} height={58} wide disabled={busy} onPress={go} /></View>
       {err ? <Text accessibilityRole="alert" style={{ fontFamily: F.medium, fontSize: 14, color: '#B3261E', textAlign: 'center' }}>{err}</Text> : null}
       <Text style={{ fontFamily: F.regular, fontSize: 15, color: '#3A3F52', textAlign: 'center' }}>{p.terms}</Text>
+      <Text style={{ fontFamily: F.regular, fontSize: 12, color: '#8A8DA0', textAlign: 'center' }}>{link('Terms', '/terms')} · {link('Privacy', '/privacy')}</Text>
     </View>
   );
   return (

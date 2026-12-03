@@ -11,10 +11,10 @@ import { DEMO } from '../demo';
 export type RoutinePlan = 'routine_founder' | 'routine_monthly' | 'routine_standard';
 export const FOUNDING_CAP = 1000;
 export const ROUTINE_PLANS: Record<RoutinePlan, { label: string; price: string; per: string; perks: string[] }> = {
-  routine_founder: { label: 'Founding yearly', price: '$29.74', per: 'year', perks: ['Lifetime access to the product database', '$2.48 a month'] },
-  routine_monthly: { label: 'Monthly', price: '$4', per: 'month', perks: ['Cancel anytime'] },
+  routine_founder: { label: 'Founding yearly', price: '$38', per: 'year', perks: ['Lifetime access to the product database', '$3.17 a month'] },
+  routine_monthly: { label: 'Monthly', price: '$3', per: 'month', perks: ['Cancel anytime'] },
   // The regular price, once someone's 3-day launch offer has ended.
-  routine_standard: { label: 'Monthly', price: '$10', per: 'month', perks: ['Unlimited searches', 'Cancel anytime'] },
+  routine_standard: { label: 'Monthly', price: '$6', per: 'month', perks: ['Unlimited searches', 'Cancel anytime'] },
 };
 
 // ── Access ────────────────────────────────────────────────────────────────────
