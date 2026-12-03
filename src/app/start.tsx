@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import React, { useRef, useState } from 'react';
 import { PanResponder, Platform, Pressable, Text, View } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Circle, Path, Text as SvgText } from 'react-native-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { INK, Key, ring, useSiteWide, WINE } from '../components/home/Site';
 import { SHADES } from '../components/routine/MeCard';
@@ -110,6 +110,58 @@ function Slider({ steps, value, onChange, show, unit, left, right }: { steps: nu
   );
 }
 
+/** "It adds up.": what they could keep, drawn as a curve that grows from a day to a year, numbers counting up. */
+function Savings({ yearly, unused, spend }: { yearly: number; unused: number; spend: string }) {
+  const [p, setP] = useState(0);
+  React.useEffect(() => {
+    let raf = 0; const t0 = Date.now(); const dur = 1600;
+    const tick = () => { const k = Math.min(1, (Date.now() - t0) / dur); setP(1 - Math.pow(1 - k, 3)); if (k < 1) raf = requestAnimationFrame(tick); };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  const pts = [{ k: 'Day', v: yearly / 365 }, { k: 'Week', v: yearly / 52 }, { k: 'Month', v: yearly / 12 }, { k: 'Year', v: yearly }];
+  const W = 560, H = 300, padX = 50, top = 50, base = H - 40;
+  const x = (i: number) => padX + (i * (W - 2 * padX)) / 3;
+  const y = (v: number) => base - (v / yearly) * (base - top);
+  // A smooth curve through the four points, revealed left to right.
+  const N = 60;
+  const curve = Array.from({ length: N + 1 }, (_, j) => {
+    const t = (j / N) * 3, i = Math.min(2, Math.floor(t)), f = t - i;
+    const ease = f * f * (3 - 2 * f);
+    return [x(i) + f * (x(i + 1) - x(i)), y(pts[i].v + ease * (pts[i + 1].v - pts[i].v))];
+  });
+  const shown = curve.slice(0, Math.max(2, Math.round(p * N) + 1));
+  const d = shown.map(([a, b], j) => `${j ? 'L' : 'M'}${a.toFixed(1)} ${b.toFixed(1)}`).join(' ');
+  const area = `${d} L${shown[shown.length - 1][0].toFixed(1)} ${base} L${x(0)} ${base} Z`;
+  const fmt = (v: number) => (v < 10 ? `$${v.toFixed(2)}` : `$${Math.round(v).toLocaleString('en-US')}`);
+  return (
+    <View style={{ gap: 18 }}>
+      <View style={{ borderRadius: 32, backgroundColor: 'rgba(255,255,255,0.85)', borderWidth: 1, borderColor: '#FFF', paddingVertical: 18, paddingHorizontal: 10 }}>
+        <Svg width="100%" height={H} viewBox={`0 0 ${W} ${H}`} accessibilityLabel={`You could keep about ${fmt(yearly)} a year`}>
+          {[0, 1, 2, 3].map(i => <Path key={i} d={`M${padX - 20} ${top + i * ((base - top) / 3)} H${W - padX + 20}`} stroke="rgba(17,17,20,0.08)" strokeDasharray="4 6" />)}
+          <Path d={`M${padX - 20} ${base} H${W - padX + 20}`} stroke="rgba(17,17,20,0.18)" />
+          <Path d={area} fill={WINE} opacity={0.08} />
+          <Path d={d} stroke={WINE} strokeWidth={4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+          {pts.map((pt, i) => {
+            const on = p >= i / 3 - 0.001; if (!on) return null;
+            const k = Math.min(1, p * 3 - i + 1);
+            return (
+              <React.Fragment key={pt.k}>
+                <Circle cx={x(i)} cy={y(pt.v)} r={i === 3 ? 9 : 7} fill="#FFF" stroke={WINE} strokeWidth={3.5} />
+                <SvgText x={x(i)} y={y(pt.v) - 18} fontSize={i === 3 ? 22 : 17} fontWeight="700" fontFamily="Inter_700Bold, Inter, sans-serif" fill="#111114" textAnchor="middle">{fmt(pt.v * Math.max(0, k))}</SvgText>
+              </React.Fragment>
+            );
+          })}
+          {pts.map((pt, i) => <SvgText key={pt.k} x={x(i)} y={H - 10} fontSize={16} fontFamily="Inter_500Medium, Inter, sans-serif" fill="#4A4F63" textAnchor="middle">{pt.k}</SvgText>)}
+        </Svg>
+      </View>
+      <Text style={{ fontFamily: F.regular, fontSize: 16, lineHeight: 23, color: '#4A4F63' }}>
+        About what you could keep by only buying what works for you{unused ? `, counting the ${unused} product${unused === 1 ? '' : 's'} you said sit unused at about $${AVG_PRODUCT} each` : ', counting just one skipped dud a month'}. You spend about {spend} a month on beauty.
+      </Text>
+    </View>
+  );
+}
+
 export default function Start() {
   const wide = useSiteWide();
   const [step, setStep] = useState(0);
@@ -119,9 +171,11 @@ export default function Start() {
   const [unused, setUnused] = useState(3);
   const [pains, setPains] = useState<string[]>([]);
   const [shades, setShades] = useState<string[]>([]);
-  const TOTAL = 6; // five questions, then what Moi found
+  const TOTAL = 7; // five questions, what Moi found, then what they could save
   const money = (v: number) => (v >= 300 ? '$300+' : `$${v}`);
   const shelf = UNUSED[unused] * AVG_PRODUCT;
+  // What they could keep in a year: the products they said go unused (about $18 each), and at least one skipped dud a month.
+  const yearly = Math.max(shelf, 12 * AVG_PRODUCT);
 
   const save = () => {
     const sp = SPEND[spend];
@@ -140,7 +194,7 @@ export default function Start() {
     save(); router.push('/routine/plans');
   };
   const skip = () => { haptic(); save(); router.push('/routine/chat'); };
-  const ready = [!!goal, !!area, true, true, pains.length > 0 || shades.length > 0, true][step];
+  const ready = [!!goal, !!area, true, true, pains.length > 0 || shades.length > 0, true, true][step];
 
   const titles = [
     'What’s your beauty goal?',
@@ -149,8 +203,9 @@ export default function Start() {
     'How many products are sitting unused?',
     'Pick your 3 favorite shades.',
     'Here’s what Moi found.',
+    'It adds up.',
   ];
-  const subs = ['', 'You can add more later.', 'Moi keeps every pick inside it.', 'Be honest. Everyone has a few.', 'Moi tunes every pick to them.', ''];
+  const subs = ['', 'You can add more later.', 'Moi keeps every pick inside it.', 'Be honest. Everyone has a few.', 'Moi tunes every pick to them.', '', ''];
 
   return (
     <View {...fill('glass-bg')} style={{ flex: 1, backgroundColor: '#E6E7E2' }}>
@@ -208,6 +263,7 @@ export default function Start() {
                 </View>
               </View>
             ) : null}
+            {step === 6 ? <Savings yearly={yearly} unused={UNUSED[unused]} spend={money(SPEND[spend])} /> : null}
             {step === 5 ? (
               <View style={{ borderRadius: 32, backgroundColor: 'rgba(255,255,255,0.85)', borderWidth: 1, borderColor: '#FFF', padding: 28, gap: 18 }}>
                 {shelf > 0 ? (
@@ -232,7 +288,7 @@ export default function Start() {
           </View>
 
           <View style={{ flex: 1, minHeight: 28 }} />
-          <Key label={step === TOTAL - 1 ? 'See my plan' : 'Next'} height={58} wide disabled={!ready} onPress={next} chevron={step < TOTAL - 1} />
+          <Key label={step === TOTAL - 1 ? 'Pick your plan' : 'Next'} height={58} wide disabled={!ready} onPress={next} chevron={step < TOTAL - 1} />
         </View>
       </SafeAreaView>
     </View>
