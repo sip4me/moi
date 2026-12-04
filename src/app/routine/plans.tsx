@@ -96,7 +96,7 @@ export default function Plans() {
     const until = Date.now() + HOLD_DAYS * 86400000;
     setRoutine(r => ({ ...r, welcomed: true, heldUntil: r.heldUntil && r.heldUntil > Date.now() ? r.heldUntil : until }));
     syncHeld(until, lookTitle(s));
-    router.replace('/routine/welcome');
+    router.replace('/');
   };
   // Free plan: 4 messages and 1 photo scan (their face or a product), then Royal.
   const startFree = () => { haptic('select'); setRoutine(r => ({ ...r, plan: 'free' })); router.replace('/routine/chat'); };

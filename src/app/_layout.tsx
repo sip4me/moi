@@ -2,7 +2,7 @@ import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, us
 import { YoungSerif_400Regular } from '@expo-google-fonts/young-serif';
 import { InstrumentSerif_400Regular, InstrumentSerif_400Regular_Italic } from '@expo-google-fonts/instrument-serif';
 import { AbrilFatface_400Regular } from '@expo-google-fonts/abril-fatface';
-import { Stack, usePathname } from 'expo-router';
+import { router, Stack, usePathname, useRootNavigationState } from 'expo-router';
 import { Platform, Text, useWindowDimensions, View } from 'react-native';
 import { BrandText, Logo } from '../components/ui';
 import { C, F } from '../theme';
@@ -16,6 +16,7 @@ import { markOpened } from '../lib/push';
 import { useContentProtection } from '../lib/protect';
 import { useApplyTheme } from '../lib/routine/theme';
 import { catchRef } from '../lib/routine/access';
+import { useRoutine } from '../lib/routine/model';
 
 /**
  * Web loads Latin-subset WOFF2 copies (about 265 KB in all, instead of 1.6 MB of TTF), so the first screen
@@ -80,6 +81,24 @@ function SubscriptionSync() {
   return null;
 }
 
+/** One way into Moi: the website, then onboarding (/start), then the plans, then the chat. Screens from former versions
+ *  (the hair tracker, its onboarding and tabs, the old routine welcome) send people to that one path instead:
+ *  the chat once they've picked a plan, onboarding before that. */
+const OPEN = new Set(['/', '/start', '/pricing', '/faq', '/privacy', '/terms', '/sign-in', '/settings', '/routine']);
+const OPEN_PREFIX = ['/routine/', '/join/', '/u/'];
+const CLOSED = new Set(['/routine/welcome', '/routine/setup']);
+function OnePath() {
+  const path = (usePathname() || '/').replace(/\/+$/, '') || '/';
+  const ready = !!useRootNavigationState()?.key;
+  const plan = useRoutine().plan;
+  useEffect(() => {
+    if (!ready) return;
+    const open = (OPEN.has(path) || OPEN_PREFIX.some(p => path.startsWith(p))) && !CLOSED.has(path);
+    if (!open) router.replace(plan ? '/routine/chat' : '/start');
+  }, [path, ready, plan]);
+  return null;
+}
+
 export default function RootLayout() {
   useOpenedReminder();
   useApplyTheme();
@@ -92,6 +111,7 @@ export default function RootLayout() {
       <StoreProvider>
         <StatusBar style="dark" />
         <SubscriptionSync />
+        <OnePath />
         <Frame>
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#fff' } }}>
           <Stack.Screen name="why/[id]" options={{ presentation: 'transparentModal', animation: 'fade' }} />

@@ -65,7 +65,7 @@ export default function SignIn() {
       <LegalLine lead={mode === 'signup' ? 'By creating an account, you agree to our' : 'By signing in, you agree to our'} style={{ marginTop: 10 }} />
       {mode === 'signup'
         ? <Button label="Skip for now" variant="ghost" onPress={() => router.replace(next as any)} />
-        : <Button label="New to Moi? Get started" variant="ghost" onPress={() => router.replace('/onboarding')} />}
+        : <Button label="New to Moi? Get started" variant="ghost" onPress={() => router.replace('/start')} />}
     </> : <>
       <Button label="Continue" disabled={code.trim().length < 6} loading={busy} onPress={verify} />
       <Button label={wait > 0 ? `Resend code in ${wait}s` : 'Resend code'} variant="ghost" disabled={wait > 0 || busy} onPress={send} />

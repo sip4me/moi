@@ -56,7 +56,7 @@ export default function RoutinePage() {
           <Image source={crown} style={{ width: 64, height: 64, opacity: 0.5 }} resizeMode="contain" />
           <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 20, color: '#111114' }}>This routine isn’t public</Text>
           <Text style={[T, { textAlign: 'center' }]}>The link may be wrong, or its owner made it private.</Text>
-          <Btn label="Build my own routine" onPress={() => router.replace('/routine/welcome')} />
+          <Btn label="Build my own routine" onPress={() => router.replace('/start')} />
         </View>
       </Shell>
     );
@@ -112,7 +112,7 @@ export default function RoutinePage() {
         {!mine ? (
           <View style={{ alignItems: 'center', gap: 8, paddingVertical: 10 }}>
             <Text style={T}>Want a routine like this, matched to you?</Text>
-            <Btn label="Build my routine" onPress={() => router.push('/routine/welcome')} />
+            <Btn label="Build my routine" onPress={() => router.push('/start')} />
           </View>
         ) : null}
       </View>

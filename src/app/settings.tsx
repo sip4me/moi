@@ -103,7 +103,7 @@ export default function Settings() {
 
   const signedIn = account && !account.anonymous;
   const who = account?.email ?? account?.phone ?? '';
-  const version = Constants.expoConfig?.version ?? '4.93.2';
+  const version = Constants.expoConfig?.version ?? '4.94.0';
   const hairProfile = [answers.texture, answers.length, answers.porosity && `${answers.porosity} porosity`].filter(Boolean).join(' · ');
 
   const open = (url: string) => (url ? openLink(url) : setSheet('soon'));
@@ -115,7 +115,7 @@ export default function Settings() {
     if (err) return setError(err);
     reset();
     close();
-    router.replace('/onboarding');
+    router.replace('/start');
   }
 
   async function confirmSignOut() {
@@ -124,7 +124,7 @@ export default function Settings() {
     reset();
     setBusy(false);
     close();
-    router.replace('/onboarding');
+    router.replace('/start');
   }
 
   const shareDiagnostics = () => Share.share({
@@ -134,7 +134,7 @@ export default function Settings() {
   return (
     <Screen scroll>
       <View style={{ flexDirection: 'row', alignItems: 'center', height: 44 }}>
-        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/profile'))} hitSlop={10} accessibilityLabel="Back" style={{ width: 44, height: 44, justifyContent: 'center' }}>
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/routine/profile'))} hitSlop={10} accessibilityLabel="Back" style={{ width: 44, height: 44, justifyContent: 'center' }}>
           <Svg width={11} height={18} viewBox="0 0 10 16"><Path d="M8 2 2 8l6 6" stroke={C.ink} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" fill="none" /></Svg>
         </Pressable>
         <Text style={{ flex: 1, textAlign: 'center', fontFamily: F.semibold, fontSize: 18, color: C.ink, marginRight: 44 }}>Settings</Text>
@@ -142,7 +142,7 @@ export default function Settings() {
 
       <Group label="PERSONALIZATION">
         <Row first title="Edit my details" sub={name} onPress={() => router.push('/details')} />
-        <Row title="Hair profile" sub={hairProfile || 'Not set yet'} onPress={() => router.push('/onboarding/q/texture')} />
+        <Row title="Hair profile" sub={hairProfile || 'Not set yet'} onPress={() => router.push('/routine/about')} />
       </Group>
 
       <Group label="REMINDERS">

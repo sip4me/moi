@@ -250,7 +250,7 @@ function Menu({ open, onClose, active }: { open: boolean; onClose: () => void; a
                 </Pressable>
               ))}</View> : null}
               <View style={{ height: 1, backgroundColor: 'rgba(17,17,20,0.10)', marginHorizontal: 12, marginTop: 22, marginBottom: 10 }} />
-              <View style={st.menuGroup}>{(['plans', 'tracker'] as const).map(k => navRow(NAV.find(n => n.key === k)!))}</View>
+              <View style={st.menuGroup}>{(['plans'] as const).map(k => navRow(NAV.find(n => n.key === k)!))}</View>
             </ScrollView>
           </Pressable>
         </Animated.View>
