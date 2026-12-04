@@ -114,7 +114,7 @@ export function LegalPage({ title, effective, intro, sections, other }: { title:
   return (
     <View style={{ flex: 1 }}>
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, backgroundColor: PAPER }} />
-      <ScrollView style={{ width: '100%', overflow: 'hidden' } as any} onScroll={onScroll} scrollEventThrottle={64} contentContainerStyle={{ alignItems: 'center', paddingBottom: 80 }}>
+      <ScrollView style={{ width: '100%', flex: 1, overflowX: 'hidden' } as any} onScroll={onScroll} scrollEventThrottle={64} contentContainerStyle={{ alignItems: 'center', paddingBottom: 80 }}>
         <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 420, overflow: 'hidden' }}>
           <Image source={river} accessibilityElementsHidden importantForAccessibility="no" resizeMode="contain" style={{ position: 'absolute', top: wide ? -200 : -120, right: wide ? -150 : -120, width: wide ? 440 : 230, height: wide ? 381 : 199, transform: [{ rotate: '-8deg' }] }} />
         </View>
