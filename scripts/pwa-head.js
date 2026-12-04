@@ -12,7 +12,7 @@ const TAGS = [
   '<meta property="og:type" content="website"/>',
   '<meta property="og:site_name" content="Moi"/>',
   '<meta property="og:title" content="Recreate a look. Win $3,000 in beauty."/>',
-  '<meta property="og:description" content="Enter by Dec 25 on Moi, plus get a free week of Moi."/>',
+  '<meta property="og:description" content="Recreate a look on Moi and enter by Dec 25."/>',
   '<meta property="og:image" content="https://usemoi.com/og-contest.jpg"/>',
   '<meta property="og:image:width" content="1200"/>',
   '<meta property="og:image:height" content="630"/>',
