@@ -12,11 +12,11 @@ const TAGS = [
   '<meta property="og:type" content="website"/>',
   '<meta property="og:site_name" content="Moi"/>',
   '<meta property="og:title" content="Recreate a look. Win $3,000 in beauty."/>',
-  '<meta property="og:description" content="Recreate a look on Moi. Enter Dec 5–25."/>',
+  '<meta property="og:description" content="Recreate a look on Moi. Enter Dec 5–25, 2026."/>',
   '<meta property="og:image" content="https://usemoi.com/og-contest.jpg"/>',
   '<meta property="og:image:width" content="1200"/>',
   '<meta property="og:image:height" content="630"/>',
-  '<meta property="og:image:alt" content="Moi: Recreate a look. Win $3,000 in beauty. Enter Dec 5–25."/>',
+  '<meta property="og:image:alt" content="Moi: Recreate a look. Win $3,000 in beauty. Enter Dec 5–25, 2026."/>',
   '<meta name="twitter:card" content="summary_large_image"/>',
   '<meta name="twitter:image" content="https://usemoi.com/og-contest.jpg"/>',
   // No selecting/copying page content, no long-press image previews or dragging; inputs still work normally.
