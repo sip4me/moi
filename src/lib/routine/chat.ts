@@ -26,6 +26,18 @@ export const rowToItem = (r: any): Item => ({
  * What Moi tells Claude about the person: answers, what they already own, and the steps the look they want
  * still needs (with the shade and finish that look calls for). No personal details.
  */
+// Which routine each product type belongs to, so Moi only fills steps for the routine they picked.
+const AREA_CATS: Record<string, string[]> = {
+  makeup: ['primer', 'foundation', 'concealer', 'powder', 'blush', 'bronzer', 'highlighter', 'brows', 'mascara', 'eyeliner', 'eyeshadow', 'lips', 'lip_gloss', 'setting_spray', 'makeup_remover'],
+  skin: ['cleanser', 'toner', 'serum', 'moisturizer', 'spf', 'retinoid', 'exfoliant', 'eye_cream', 'face_mask', 'lip_balm', 'acne'],
+  hair: ['shampoo', 'clarifying', 'conditioner', 'deep_conditioner', 'leave_in', 'heat_protectant', 'styler', 'oil', 'scalp_treatment', 'bond_builder', 'dry_shampoo', 'anti_dandruff'],
+};
+export function inArea(category: string, areas: string[]) {
+  if (!areas.length) return true;
+  const known = Object.values(AREA_CATS).some(l => l.includes(category));
+  return !known || areas.some(a => AREA_CATS[a]?.includes(category));
+}
+
 export function chatContext(s: RoutineState) {
   const owned = allSteps(s).filter(x => x.step.item);
   const have = new Set(owned.map(x => x.step.item!.category));
@@ -37,9 +49,11 @@ export function chatContext(s: RoutineState) {
   let fromGaps: { step: string; category: string }[] = [];
   try { if (hasInfo(s)) fromGaps = analyze(s, getCatalog()).gaps.filter(g => g.kind === 'step').flatMap(g => g.fills.filter(c => !have.has(c)).slice(0, 1).map(c => ({ step: g.title, category: c, ...(targets[c] ?? {}) }))); } catch { /* catalogue not loaded yet */ }
   const seen = new Set<string>();
-  const missing = [...fromLook, ...fromGaps].filter(m => (seen.has(m.category) ? false : (seen.add(m.category), true))).slice(0, 10);
+  const missing = [...fromLook, ...fromGaps].filter(m => inArea(m.category, s.areas ?? [])).filter(m => (seen.has(m.category) ? false : (seen.add(m.category), true))).slice(0, 10);
   return {
     areas: s.areas ?? [],
+    // The routine they picked (Makeup, Fragrance...): Moi stays on it until they switch.
+    focus: s.prefs?.interests ?? [],
     answered: answered(s),
     look: s.lookRead ? { name: s.lookRead.name, summary: s.lookRead.summary } : s.lookText ?? null,
     owned: owned.slice(0, 24).map(x => `${x.step.label}: ${x.step.item!.brand} ${x.step.item!.name}`),

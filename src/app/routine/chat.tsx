@@ -54,13 +54,36 @@ const TYPES: { label: string; area?: Area }[] = [
 ];
 
 // Goals people can tap to keep the conversation going. Each tap is a message, so the free messages run out naturally.
-const GOALS: { label: string; say: string }[] = [
-  { label: 'Calm my frizz', say: 'My hair gets frizzy. Help me calm the frizz.' },
-  { label: 'Care for thinning areas', say: 'I have some thinning areas. What can I do to care for them?' },
-  { label: 'Clear scalp buildup', say: 'I get scalp buildup. How do I clear it?' },
-  { label: 'Check if a product fits me', say: 'Can you check if a product fits my hair? I can send the ingredient list or a photo of the label.' },
-  { label: 'Build my wash day', say: 'Help me build my wash day routine, step by step.' },
-];
+const GOALS_BY: Record<string, { label: string; say: string }[]> = {
+  hair: [
+    { label: 'Calm my frizz', say: 'My hair gets frizzy. Help me calm the frizz.' },
+    { label: 'Care for thinning areas', say: 'I have some thinning areas. What can I do to care for them?' },
+    { label: 'Clear scalp buildup', say: 'I get scalp buildup. How do I clear it?' },
+    { label: 'Build my wash day', say: 'Help me build my wash day routine, step by step.' },
+  ],
+  makeup: [
+    { label: 'Everyday makeup', say: 'Help me build an easy everyday makeup routine.' },
+    { label: 'Match my shades', say: 'Help me find foundation and concealer shades that match me.' },
+    { label: 'A night-out look', say: 'Help me build a makeup look for going out.' },
+    { label: 'Make it last all day', say: 'How do I make my makeup last all day?' },
+  ],
+  skin: [
+    { label: 'Morning routine', say: 'Help me build a simple morning skincare routine.' },
+    { label: 'Clear breakouts', say: 'Help me with breakouts.' },
+    { label: 'Even out dark spots', say: 'Help me even out dark spots.' },
+  ],
+  body: [
+    { label: 'Soft, smooth skin', say: 'Help me get softer, smoother skin on my body.' },
+    { label: 'A glow or tan', say: 'Help me get a natural-looking glow or tan.' },
+  ],
+  fragrance: [
+    { label: 'An everyday scent', say: 'Help me find an everyday fragrance.' },
+    { label: 'Make it last longer', say: 'How do I make my fragrance last longer?' },
+  ],
+};
+// Goals follow the routine they picked; with nothing picked yet there are no extra suggestions.
+const goalsFor = (area?: string) => (area ? GOALS_BY[area] ?? [] : []);
+const GOALS = GOALS_BY.hair;
 
 // The app's screens, opened right in the conversation when someone asks for one. Opening a screen never uses a free message.
 const SCREENS: Record<string, React.ComponentType<any>> = { routine: Build, scan: ScanTab, scanhair: ScanHair, shop: Shop, gaps: Gaps, plans: Plans, about: About, setup: Setup, routines: Routines, look: Look, checkout: Checkout, done: Done };
@@ -98,7 +121,7 @@ export default function Chat() {
   // Arriving with an inspiration from the home screen starts a fresh conversation about that look.
   const { inspo } = useLocalSearchParams<{ inspo?: string }>();
   const { goal: goalParam } = useLocalSearchParams<{ goal?: string }>();
-  const fromGoal = GOALS.find(g => g.label === goalParam);
+  const fromGoal = Object.values(GOALS_BY).flat().find(g => g.label === goalParam);
   const fromInspo = inspo === '1' && !session.inspoSent;
   const [msgs, setMsgs] = useState<ChatMsg[]>(fromInspo ? [] : kept);
   const [text, setText] = useState('');
@@ -164,6 +187,10 @@ export default function Chat() {
   const ask = async (show: string, said: string, after?: ChatMsg[], photo?: { uri: string; data: string }) => {
     // Out of free messages: the paywall again, without another round trip.
     if (free === 0) { setWall(true); setMsgs(m => (m[m.length - 1]?.local === 'paywall' ? m : [...m, { id: id(), role: 'moi', text: 'You’re out of credits. Unlock a Royal plan to continue.', local: 'paywall' }])); return; }
+    // When they name a routine in their own words, Moi stays on it (suggestions and picks follow).
+    const named: [RegExp, string, Area | undefined][] = [[/\bmake ?up\b|\b(goth(ic)?|glam|siren|lip(stick|s)?|eye ?(liner|shadow|look)|blush|foundation)\b/i, 'Makeup', 'makeup'], [/\bskin ?care\b|\bmy skin\b/i, 'Skincare', 'skin'], [/\bhair\b|\bscalp\b/i, 'Haircare', 'hair'], [/\b(fragrance|perfume|scent)\b/i, 'Fragrance', undefined]];
+    const hit = named.find(([re]) => re.test(said));
+    if (hit && rs.prefs?.interests?.[0] !== hit[1]) setRoutine(r => ({ ...r, ...(hit[2] ? { areas: [hit[2]] } : {}), prefs: { ...(r.prefs ?? {}), interests: [hit[1]] } }));
     const base = [...(after ?? msgs), { id: id(), role: 'user' as const, text: show, ...(photo ? { photo: photo.uri } : {}) }];
     const steps = thinkSteps(said, !!photo);
     setThinking(steps); setMsgs(base); setBusy(true); setMulti([]);
@@ -247,12 +274,14 @@ export default function Chat() {
   };
   const pickGoal = (g: { label: string; say: string }) => {
     if (busy) return;
-    setRoutine(r => ({ ...r, welcomed: true, ...(r.areas?.length ? {} : { areas: ['hair' as Area] }) }));
+    setRoutine(r => ({ ...r, welcomed: true }));
     ask(g.label, g.say);
   };
   // Goals they haven't asked about yet, shown under Moi's latest answer.
   const asked = new Set(msgs.filter(m => m.role === 'user').map(m => m.text));
-  const nextGoals = GOALS.filter(g => !asked.has(g.label)).slice(0, 3);
+  // The routine they're on: what they picked (Makeup, Fragrance...) wins over the routine's saved areas.
+  const focusArea = (() => { const i = rs.prefs?.interests?.[0]; const t = TYPES.find(x => x.label === i); return t ? (t.area ?? (i === 'Fragrance' ? 'fragrance' : undefined)) : rs.areas?.[0]; })();
+  const nextGoals = goalsFor(focusArea).filter(g => !asked.has(g.label)).slice(0, 3);
   // What they told us in the questions: the look Moi matched and their main goal. Two choices at most.
   const look = rs.prefs?.onb_look?.[0] ?? rs.lookText;
   const goalSaid = rs.prefs?.onb_goal?.[0];
