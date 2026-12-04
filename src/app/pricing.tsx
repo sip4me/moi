@@ -40,7 +40,7 @@ function Card({ p, wide }: { p: Plan; wide: boolean }) {
         {p.was ? <Text style={{ fontFamily: F.regular, fontSize: 16, color: '#8A8DA0', textDecorationLine: 'line-through' }}>{p.was}</Text> : null}
       </View>
       <Text style={{ fontFamily: F.regular, fontSize: 14, lineHeight: 20, color: '#5E6272', marginTop: 6, minHeight: wide ? 40 : undefined }}>{p.note}</Text>
-      <View style={{ marginTop: 24 }}><Key label="Try Moi" height={52} wide onPress={() => { haptic(); router.push(p.to as any); }} /></View>
+      <View style={{ marginTop: 24 }}><Key label="Try Moi" height={52} wide onPress={() => { haptic(); router.push('/start'); }} /></View>
       <View style={{ height: 1, backgroundColor: 'rgba(17,17,20,0.1)', marginVertical: 26 }} />
       {p.plus ? <Text style={{ fontFamily: F.semibold, fontSize: 15, color: '#111114', marginBottom: 14 }}>{p.plus}</Text> : null}
       <View style={{ gap: 14 }}>
@@ -241,7 +241,7 @@ export function PricingSection({ initial = 2, top, simple }: { initial?: Pick; t
                 </View>
               ))}
             </View>
-            <View style={{ marginTop: 14 }}><Key label={busy ? 'Opening checkout…' : 'Try Moi'} height={58} wide disabled={busy} onPress={go} /></View>
+            <View style={{ marginTop: 14 }}><Key label="Try Moi" height={58} wide onPress={() => { haptic(); router.push('/start'); }} /></View>
             {err ? <Text accessibilityRole="alert" style={{ fontFamily: F.medium, fontSize: 14, color: '#B3261E', textAlign: 'center' }}>{err}</Text> : null}
             <Text style={{ fontFamily: F.regular, fontSize: 16, lineHeight: 23, color: '#3A3F52', textAlign: 'center' }}>{p.terms}</Text>
             <Text style={{ fontFamily: F.regular, fontSize: 13, color: '#8A8DA0', textAlign: 'center' }}>Payments are handled by Stripe. Cancel anytime from your profile.</Text>
