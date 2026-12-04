@@ -44,6 +44,7 @@ export function ShareWeek() {
             {[0, 1, 2].map(i => <View key={i} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: i < joined ? WINE : 'rgba(158,53,80,0.15)' }} />)}
             <Text style={{ fontFamily: F.medium, fontSize: 13, color: '#4A4F63', marginLeft: 4 }}>{joined} of 3</Text>
           </View>
+          {s?.url ? <Text selectable style={{ fontFamily: F.medium, fontSize: 13, color: '#4A4F63' }}>Your code: <Text style={{ fontFamily: F.bold, color: '#111114', letterSpacing: 1 }}>{s.url.split('ref=')[1]?.toUpperCase()}</Text></Text> : null}
           <Pressable onPress={share} accessibilityRole="button" accessibilityLabel="Share Moi with friends"
             style={({ hovered, pressed, focused }: any) => ({ height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8,
               backgroundColor: pressed ? '#7E2A41' : hovered ? '#8E2F48' : WINE, transform: [{ scale: pressed ? 0.98 : 1 }], ...ring(focused) })}>

@@ -1,13 +1,13 @@
 import { supabase } from '../supabase';
 
 /** Moi's look library: pins from Moi's public Pinterest boards, labeled by AI (supabase/functions/looks-sync).
- *  Only links and labels live here; the pictures stay on Pinterest. */
+ *  Moi keeps the pin link, the board feed's image link and the labels; pictures load from Pinterest and link back to the pin. */
 export type LookLabels = {
   name: string; focus: 'hair' | 'makeup' | 'both'; summary: string; vibes: string[]; presentation?: string; illustrated?: boolean;
   hair_length?: string | null; hair_texture?: string | null; hair_color?: string | null; hair_technique?: string[];
   makeup_intensity?: string | null; eye_look?: string | null; lip_look?: string | null; skin_depth?: string | null; undertone?: string | null;
 };
-export type Look = { pin_id: string; pin_url: string; board_slug: string; labels: LookLabels };
+export type Look = { pin_id: string; pin_url: string; image_url: string; board_slug: string; labels: LookLabels };
 
 /** What onboarding asks, in the library's own words. */
 export type Wants = { area?: string | null; vibes: string[]; length?: string | null; texture?: string | null; depth?: string | null; undertone?: string | null };
@@ -39,7 +39,7 @@ export async function loadLooks(): Promise<Look[]> {
   if (cache) return cache;
   const sb = supabase();
   if (!sb) return [];
-  const { data } = await sb.from('looks').select('pin_id,pin_url,board_slug,labels').limit(1000);
+  const { data } = await sb.from('looks').select('pin_id,pin_url,image_url,board_slug,labels').limit(1000);
   cache = (data ?? []) as Look[];
   return cache;
 }

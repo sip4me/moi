@@ -17,10 +17,13 @@ export const useSiteWide = () => useWindowDimensions().width >= 900;
 
 /** Moi's Discord invite (set EXPO_PUBLIC_DISCORD_URL). The Community link shows once it's set. */
 export const DISCORD_URL = process.env.EXPO_PUBLIC_DISCORD_URL ?? '';
+/** Moi's Pinterest, where every look in the app lives (override with EXPO_PUBLIC_PINTEREST_URL). */
+export const PINTEREST_URL = process.env.EXPO_PUBLIC_PINTEREST_URL || 'https://www.pinterest.com/moi_is_me/';
 export const SITE_LINKS: { label: string; href: string }[] = [
   { label: 'How it works', href: '/#how-it-works' },
   { label: 'Pricing', href: '/#pricing' },
   { label: 'FAQ', href: '/#faq' },
+  { label: 'Looks', href: PINTEREST_URL },
   ...(DISCORD_URL ? [{ label: 'Community', href: DISCORD_URL }] : []),
 ];
 

@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Image, PanResponder, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import Svg, { Circle, Path, Text as SvgText } from 'react-native-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { INK, Key, ring, useSiteWide, WINE } from '../components/home/Site';
+import { INK, Key, PINTEREST_URL, ring, useSiteWide, WINE } from '../components/home/Site';
 import { ThemePicker } from '../components/routine/ThemePicker';
 import { Logo } from '../components/ui';
 import { haptic } from '../lib/haptics';
@@ -253,12 +253,12 @@ export default function Start() {
 
   // Their 3 looks come from Moi's look library, matched to everything they answered.
   useEffect(() => {
-    if (step !== 6) return;
+    if (step !== 6 && step !== 7) return;
     loadLooks().then(all => setLooks(topLooks(all, { area, vibes, length, texture, depth, undertone }))).catch(() => setLooks([]));
   }, [step]);
   const cards = looks.length
-    ? looks.map(l => ({ id: l.pin_id, name: l.labels.name, tags: lookTags(l.labels), face: faceOf(l.labels.vibes?.find(v => vibes.includes(v)) ?? l.labels.vibes?.[0]), url: l.pin_url }))
-    : (vibes.length ? vibes : ['soft glam', 'clean girl', 'siren']).slice(0, 3).map(v => { const o = VIBES.find(x => x.key === v)!; return { id: v, name: o.label, tags: [o.label], face: o.face, url: '' }; });
+    ? looks.map(l => ({ id: l.pin_id, name: l.labels.name, tags: lookTags(l.labels), face: faceOf(l.labels.vibes?.find(v => vibes.includes(v)) ?? l.labels.vibes?.[0]), url: l.pin_url, img: l.image_url }))
+    : (vibes.length ? vibes : ['soft glam', 'clean girl', 'siren']).slice(0, 3).map(v => { const o = VIBES.find(x => x.key === v)!; return { id: v, name: o.label, tags: [o.label], face: o.face, url: '', img: '' }; });
 
   const ready = [!!goal, !!area, vibes.length > 0, true, true, true, pains.length > 0, true, !!picked, true, true][step];
   const titles = ['What’s your beauty goal?', 'Where should Moi start?', 'Which looks are you drawn to?', 'Tell Moi about your hair.', 'And your skin.', 'How much do you spend on beauty a month?', 'What’s been hardest?', '', 'Here’s what Moi found.', 'It adds up.', 'Pick your look.'];
@@ -336,7 +336,7 @@ export default function Start() {
                   {cards.map((c, i) => (
                     <View key={c.id} style={{ width: 96, height: 96, borderRadius: 48, marginLeft: i ? -24 : 0, backgroundColor: '#DDD', borderWidth: 4, borderColor: '#F4F3EF', overflow: 'hidden', zIndex: 3 - i,
                       ...({ boxShadow: '0 10px 24px rgba(31,36,48,0.18)' } as object) }}>
-                      {FACES[c.face] ? <Image source={FACES[c.face]} style={{ width: '100%', height: '100%' }} resizeMode="cover" /> : null}
+                      {c.img ? <Image source={{ uri: c.img }} style={{ width: '100%', height: '100%' }} resizeMode="cover" accessibilityIgnoresInvertColors /> : FACES[c.face] ? <Image source={FACES[c.face]} style={{ width: '100%', height: '100%' }} resizeMode="cover" /> : null}
                     </View>
                   ))}
                 </View>
@@ -363,8 +363,8 @@ export default function Start() {
                     <Pressable key={c.id} onPress={() => { haptic('select'); setPicked(c.id); setRoutine(r => ({ ...r, lookText: c.name, prefs: { ...(r.prefs ?? {}), onb_look: [c.name], ...(c.url ? { onb_look_pin: [c.url] } : {}) } })); }}
                       accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${c.name}. ${c.tags.join(', ')}`} {...({ 'aria-checked': on } as object)}
                       style={({ hovered, pressed, focused }: any) => ({ flexDirection: 'row', gap: 14, padding: 10, borderRadius: 24, backgroundColor: '#FFF', borderWidth: on ? 2.5 : 1, borderColor: on ? WINE : hovered ? 'rgba(17,17,20,0.25)' : 'rgba(17,17,20,0.08)', transform: [{ scale: pressed ? 0.99 : 1 }], ...ring(focused) })}>
-                      <View style={{ width: wide ? 140 : 108, height: wide ? 170 : 132, borderRadius: 16, overflow: 'hidden', backgroundColor: '#DDD' }}>
-                        {FACES[c.face] ? <Image source={FACES[c.face]} style={{ width: '100%', height: '100%' }} resizeMode="cover" /> : null}
+                      <View style={{ width: wide ? 150 : 118, height: wide ? 200 : 158, borderRadius: 16, overflow: 'hidden', backgroundColor: '#DDD' }}>
+                        {c.img ? <Image source={{ uri: c.img }} style={{ width: '100%', height: '100%' }} resizeMode="cover" accessibilityIgnoresInvertColors /> : FACES[c.face] ? <Image source={FACES[c.face]} style={{ width: '100%', height: '100%' }} resizeMode="cover" /> : null}
                         {c.url ? <View style={{ position: 'absolute', left: 6, bottom: 6, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 7, paddingVertical: 3, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.92)' }}>
                           <Svg width={11} height={11} viewBox="0 0 24 24"><Circle cx={12} cy={12} r={11} fill="#E60023" /><Path d="M12.3 5.5c-3.6 0-5.4 2.6-5.4 4.7 0 1.3.5 2.4 1.5 2.8.2.1.3 0 .4-.2l.1-.6c.1-.2 0-.3-.1-.5-.3-.4-.5-.9-.5-1.6 0-2 1.5-3.8 4-3.8 2.2 0 3.4 1.3 3.4 3.1 0 2.4-1 4.4-2.6 4.4-.9 0-1.5-.7-1.3-1.6.2-1 .7-2.2.7-2.9 0-.7-.4-1.2-1.1-1.2-.9 0-1.6.9-1.6 2.2 0 .8.3 1.3.3 1.3l-1 4.4c-.3 1.3 0 2.9 0 3 0 .1.1.1.2 0 .1-.1 1-1.3 1.4-2.5l.5-2.1c.3.5 1 .9 1.8.9 2.4 0 4-2.2 4-5.1 0-2.2-1.9-4.3-4.7-4.3z" fill="#FFF" /></Svg>
                           <Text style={{ fontFamily: F.semibold, fontSize: 10.5, color: '#111114' }}>Pinterest</Text>
@@ -383,6 +383,10 @@ export default function Start() {
                     </Pressable>
                   );
                 })}
+                <Pressable onPress={() => { if (typeof window !== 'undefined') window.open(PINTEREST_URL, '_blank', 'noopener'); }} accessibilityRole="link"
+                  style={({ hovered, pressed, focused }: any) => ({ alignSelf: 'center', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12, backgroundColor: pressed ? 'rgba(17,17,20,0.08)' : hovered ? 'rgba(17,17,20,0.04)' : 'transparent', ...ring(focused) })}>
+                  <Text style={{ fontFamily: F.semibold, fontSize: 15, color: INK }}>See every look on Moi’s Pinterest ↗</Text>
+                </Pressable>
               </View>
             ) : null}
             {step === 9 ? <Savings yearly={yearly} spend={money(SPEND[spend])} /> : null}
