@@ -8,6 +8,17 @@ const TAGS = [
   '<meta name="mobile-web-app-capable" content="yes"/>',
   '<meta name="theme-color" content="#FFFFFF"/>',
   '<meta name="apple-mobile-web-app-status-bar-style" content="default"/>',
+  // Link preview (iMessage, WhatsApp, Instagram DMs, X): the share card's cover.
+  '<meta property="og:type" content="website"/>',
+  '<meta property="og:site_name" content="Moi"/>',
+  '<meta property="og:title" content="Recreate a look. Win $3,000 in beauty."/>',
+  '<meta property="og:description" content="Enter by Dec 25 on Moi, plus get a free week of Moi."/>',
+  '<meta property="og:image" content="https://usemoi.com/og-contest.jpg"/>',
+  '<meta property="og:image:width" content="1200"/>',
+  '<meta property="og:image:height" content="630"/>',
+  '<meta property="og:image:alt" content="Moi: Recreate a look. Win $3,000 in beauty. Enter by Dec 25."/>',
+  '<meta name="twitter:card" content="summary_large_image"/>',
+  '<meta name="twitter:image" content="https://usemoi.com/og-contest.jpg"/>',
   // No selecting/copying page content, no long-press image previews or dragging; inputs still work normally.
   '<style id="moi-protect">html,body,#root{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}' +
     'img{-webkit-user-drag:none;user-drag:none;-webkit-touch-callout:none;pointer-events:none}' +
