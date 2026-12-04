@@ -1,6 +1,6 @@
 {
   "name": "moi",
-  "version": "4.92.0",
+  "version": "4.93.0",
   "main": "expo-router/entry",
   "dependencies": {
     "@expo-google-fonts/abril-fatface": "^0.4.1",

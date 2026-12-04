@@ -55,24 +55,36 @@ function parseRss(xml: string) {
   const items: { pin_id: string; pin_url: string; image_url: string; caption: string | null }[] = [];
   for (const m of xml.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
     const it = m[1].replace(/<!\[CDATA\[|\]\]>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
-    const link = /<link>(https:\/\/www\.pinterest\.com\/pin\/(\d+)\/?)<\/link>/.exec(it);
-    const img = /<img src="(https:\/\/i\.pinimg\.com\/[^"]+)"/.exec(it);
+    // Logged-out feeds give opaque pin links, so the image's file hash is the stable id.
+    const link = /<link>(https:\/\/www\.pinterest\.com\/pin\/[^<\s]+)<\/link>/.exec(it);
+    const img = /<img src="(https:\/\/i\.pinimg\.com\/[^"]+\/([0-9a-f]{32})\.[a-z]+)"/.exec(it);
     if (!link || !img) continue;
     const title = /<title>([\s\S]*?)<\/title>/.exec(it)?.[1].trim() || null;
-    items.push({ pin_id: link[2], pin_url: link[1], image_url: img[1].replace(/\/\d+x\//, '/736x/'), caption: title });
+    items.push({ pin_id: img[2], pin_url: link[1], image_url: img[1].replace(/\/\d+x\//, '/736x/'), caption: title });
   }
   return items;
 }
 
+/** Pinterest's image, sent to the AI as data (Anthropic can't fetch pinimg.com itself). */
+async function imageData(url: string) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`Image ${r.status}`);
+  const media_type = (r.headers.get('content-type') ?? 'image/jpeg').split(';')[0];
+  const buf = new Uint8Array(await r.arrayBuffer());
+  let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+  return { type: 'base64', media_type, data: btoa(bin) };
+}
+
 async function label(image_url: string, board: string, caption: string | null) {
+  const source = await imageData(image_url);
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'x-api-key': KEY!, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
     body: JSON.stringify({
       model: MODEL, max_tokens: 700, system: SYSTEM,
-      tools: [TOOL], tool_choice: { type: 'tool', name: 'labels' },
+      tools: [TOOL], tool_choice: { type: 'auto' },
       messages: [{ role: 'user', content: [
-        { type: 'image', source: { type: 'url', url: image_url } },
+        { type: 'image', source },
         { type: 'text', text: `Board: ${board}${caption ? `\nCaption: ${caption}` : ''}` },
       ] }],
     }),

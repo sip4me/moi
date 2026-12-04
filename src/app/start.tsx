@@ -4,10 +4,10 @@ import { Image, PanResponder, Platform, Pressable, ScrollView, Text, View } from
 import Svg, { Circle, Path, Text as SvgText } from 'react-native-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { INK, Key, ring, useSiteWide, WINE } from '../components/home/Site';
-import { SHADES } from '../components/routine/MeCard';
 import { ThemePicker } from '../components/routine/ThemePicker';
 import { Logo } from '../components/ui';
 import { haptic } from '../lib/haptics';
+import { loadLooks, lookTags, topLooks, type Look } from '../lib/routine/lookbook';
 import { setRoutine, useRoutine, type Area } from '../lib/routine/model';
 import { fill } from '../lib/routine/shine';
 import { F } from '../theme';
@@ -35,13 +35,10 @@ const PAINS: Opt[] = [
   { label: 'Not sure what I’m missing', icon: 'M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.5' },
 ];
 const SPEND = [0, 10, 25, 50, 75, 100, 150, 200, 300];
-const UNUSED = [0, 1, 2, 3, 5, 8, 10, 15, 20];
-/** Moi-made faces (generated, fictional people), each wearing one shade, for the "Great picks!" circles. */
+/** Moi-made faces (generated, fictional people), one per look family, for the "Great picks!" circles and look cards. */
 const FACES: Record<string, any> = {
   Nude: require('../../assets/faces/face_nude.jpg'),
   Peach: require('../../assets/faces/face_peach.jpg'),
-  Coral: require('../../assets/faces/face_coral.jpg'),
-  Terracotta: require('../../assets/faces/face_terracotta.jpg'),
   Bronze: require('../../assets/faces/face_bronze.jpg'),
   Gold: require('../../assets/faces/face_gold.jpg'),
   Rose: require('../../assets/faces/face_rose.jpg'),
@@ -51,30 +48,23 @@ const FACES: Record<string, any> = {
   Red: require('../../assets/faces/face_red.jpg'),
   Cocoa: require('../../assets/faces/face_cocoa.jpg'),
 };
-/** Looks matched to a shade (for now Moi-made; later, pins from Moi's Pinterest boards). */
-const SHADE_LOOK: Record<string, { name: string; tags: string[] }> = {
-  Nude: { name: 'Soft nude glow', tags: ['Nude lip', 'Satin', 'Everyday'] },
-  Peach: { name: 'Peachy fresh', tags: ['Peach cheek', 'Dewy', 'Daytime'] },
-  Coral: { name: 'Coral pop', tags: ['Coral lip', 'Glossy', 'Summer'] },
-  Terracotta: { name: 'Sunbaked terracotta', tags: ['Terracotta', 'Matte', 'Warm'] },
-  Bronze: { name: 'Bronzed eyes', tags: ['Bronze lid', 'Shimmer', 'Evening'] },
-  Gold: { name: 'Golden hour', tags: ['Gold lid', 'Shimmer', 'Glam'] },
-  Rose: { name: 'Rosy everyday', tags: ['Rose lip', 'Soft', 'Everyday'] },
-  Mauve: { name: 'Mauve mood', tags: ['Mauve lip', 'Satin', 'Office'] },
-  Berry: { name: 'Berry stain', tags: ['Berry lip', 'Velvet', 'Date night'] },
-  Plum: { name: 'Plum noir', tags: ['Plum lip', 'Matte', 'Bold'] },
-  Red: { name: 'Classic red', tags: ['Red lip', 'Matte', 'Statement'] },
-  Cocoa: { name: 'Cocoa brown', tags: ['Brown lip', '90s', 'Warm'] },
-};
-/** Moi's Pinterest page (set EXPO_PUBLIC_PINTEREST_URL). Each look links to its pin once the boards are synced. */
-const PINTEREST_URL = process.env.EXPO_PUBLIC_PINTEREST_URL ?? '';
-const GOAL_LINE: Record<string, string> = {
-  'Find products that work': 'with products that work for you',
-  'Build a routine': 'built step by step',
-  'Recreate a look I love': 'built around the looks you love',
-  'Spend less on beauty': 'that only buys what you need',
-};
-const AVG_PRODUCT = 18; // a typical beauty product, for the "sitting on your shelf" estimate
+const SPARK = 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z';
+/** Looks they can pick, in the words Moi's look library is labeled with (labels.vibes). */
+const VIBES: (Opt & { key: string; face: string })[] = [
+  { key: 'clean girl', label: 'Clean girl', face: 'Nude', icon: SPARK },
+  { key: 'soft glam', label: 'Soft glam', face: 'Rose', icon: SPARK },
+  { key: 'siren', label: 'Siren', face: 'Bronze', icon: SPARK },
+  { key: 'old hollywood', label: 'Old Hollywood', face: 'Red', icon: SPARK },
+  { key: '90s', label: '90s supermodel', face: 'Cocoa', icon: SPARK },
+  { key: 'dark feminine', label: 'Dark feminine', face: 'Plum', icon: SPARK },
+  { key: 'gothic', label: 'Gothic', face: 'Berry', icon: SPARK },
+  { key: 'alt', label: 'Alt', face: 'Mauve', icon: SPARK },
+  { key: 'natural', label: 'Natural and easy', face: 'Peach', icon: SPARK },
+];
+const LENGTHS = [['buzz', 'Buzz'], ['pixie', 'Pixie'], ['short', 'Short'], ['shoulder', 'Shoulder'], ['long', 'Long']];
+const TEXTURES = [['straight', 'Straight'], ['wavy', 'Wavy'], ['curly', 'Curly'], ['coily', 'Coily'], ['locs', 'Locs'], ['braids', 'Braids']];
+const DEPTHS = [['fair', 'Fair', '#F1D7C3'], ['light', 'Light', '#E3BC9A'], ['medium', 'Medium', '#C99572'], ['tan', 'Tan', '#A8714B'], ['deep', 'Deep', '#6B4430']];
+const UNDERTONES = [['cool', 'Cool'], ['neutral', 'Neutral'], ['warm', 'Warm'], ['olive', 'Olive'], ['', 'Not sure']];
 
 function Icon({ d, on }: { d: string; on: boolean }) {
   return (
@@ -144,7 +134,7 @@ function Slider({ steps, value, onChange, show, unit, left, right }: { steps: nu
 }
 
 /** "It adds up.": what they could keep, drawn as a curve that grows from a day to a year, numbers counting up. */
-function Savings({ yearly, unused, spend }: { yearly: number; unused: number; spend: string }) {
+function Savings({ yearly, spend }: { yearly: number; spend: string }) {
   const [p, setP] = useState(0);
   React.useEffect(() => {
     let raf = 0; const t0 = Date.now(); const dur = 1600;
@@ -189,66 +179,96 @@ function Savings({ yearly, unused, spend }: { yearly: number; unused: number; sp
         </Svg>
       </View>
       <Text style={{ fontFamily: F.regular, fontSize: 16, lineHeight: 23, color: '#4A4F63' }}>
-        About what you could keep by only buying what works for you{unused ? `, counting the ${unused} product${unused === 1 ? '' : 's'} you said sit unused at about $${AVG_PRODUCT} each` : ', counting just one skipped dud a month'}. You spend about {spend} a month on beauty.
+        Not knowing what you need adds up. This is about what you could keep by only buying what works for you, if a quarter of your {spend} a month goes on duds today.
       </Text>
     </View>
   );
 }
+
+/** A small tap pill for hair and skin answers. */
+function Pill({ label, on, onPress, swatch }: { label: string; on: boolean; onPress: () => void; swatch?: string }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={label} {...({ 'aria-checked': on } as object)}
+      style={({ hovered, pressed, focused }: any) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, height: 46, borderRadius: 23, backgroundColor: on ? '#F6EEF1' : pressed ? '#F4F4F6' : '#FFF', borderWidth: on ? 2 : 1, borderColor: on ? WINE : hovered ? 'rgba(17,17,20,0.25)' : 'rgba(17,17,20,0.08)', transform: [{ scale: pressed ? 0.97 : 1 }], ...ring(focused) })}>
+      {swatch ? <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: swatch, borderWidth: 1, borderColor: 'rgba(0,0,0,0.08)' }} /> : null}
+      <Text style={{ fontFamily: on ? F.semibold : F.medium, fontSize: 16, color: '#111114' }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function Group({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <View style={{ gap: 10 }}>
+      <Text style={{ fontFamily: F.semibold, fontSize: 16, color: '#111114' }}>{title}</Text>
+      <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{children}</View>
+    </View>
+  );
+}
+
+const faceOf = (vibe?: string) => VIBES.find(v => v.key === vibe)?.face ?? 'Rose';
 
 export default function Start() {
   const wide = useSiteWide();
   const [step, setStep] = useState(0);
   const [goal, setGoal] = useState<string | null>(null);
   const [area, setArea] = useState<Area | null>(null);
+  const [vibes, setVibes] = useState<string[]>([]);
+  const [length, setLength] = useState<string | null>(null);
+  const [texture, setTexture] = useState<string | null>(null);
+  const [depth, setDepth] = useState<string | null>(null);
+  const [undertone, setUndertone] = useState<string | null>(null);
   const [spend, setSpend] = useState(3);
-  const [unused, setUnused] = useState(3);
   const [pains, setPains] = useState<string[]>([]);
-  const [shades, setShades] = useState<string[]>([]);
-  const TOTAL = 10; // five questions, what Moi found, then what they could save
+  const [full, setFull] = useState(false);
+  const [looks, setLooks] = useState<Look[]>([]);
+  const [picked, setPicked] = useState<string | null>(null);
+  const TOTAL = 11; // seven questions, Great picks, what Moi found (their 3 looks), what it adds up to, then their colour
+  // What they could keep in a year: about a quarter of their spend, and at least one $18 dud a month.
+  const yearly = Math.max(Math.round(SPEND[spend] * 12 * 0.25), 12 * 18);
   const money = (v: number) => (v >= 300 ? '$300+' : `$${v}`);
-  const shelf = UNUSED[unused] * AVG_PRODUCT;
-  // What they could keep in a year: the products they said go unused (about $18 each), and at least one skipped dud a month.
-  const yearly = Math.max(shelf, 12 * AVG_PRODUCT);
 
   const save = () => {
     const sp = SPEND[spend];
     const budget = sp < 25 ? 'Under $25' : sp <= 60 ? '$25–60' : sp <= 120 ? '$60–120' : 'No limit';
+    const cap = (x: string | null) => (x ? x.charAt(0).toUpperCase() + x.slice(1) : '');
     setRoutine(r => ({
       ...r, welcomed: true,
       ...(area ? { areas: [area] } : {}),
-      hair: { ...r.hair, budget: r.hair.budget ?? budget },
-      prefs: { ...(r.prefs ?? {}), onb_goal: goal ? [goal] : [], onb_pains: pains, onb_spend: [money(sp)], onb_unused: [String(UNUSED[unused])] },
-      me: { ...(r.me ?? {}), ...(shades.length ? { shades } : {}) },
+      hair: { ...r.hair, budget: r.hair.budget ?? budget, ...(texture && ['straight', 'wavy', 'curly', 'coily'].includes(texture) ? { texture: cap(texture) } : {}) },
+      prefs: {
+        ...(r.prefs ?? {}), onb_goal: goal ? [goal] : [], onb_pains: pains, onb_spend: [money(sp)], onb_vibes: vibes,
+        onb_hair_length: length ? [length] : [], onb_hair_texture: texture ? [texture] : [], onb_skin_depth: depth ? [depth] : [], onb_undertone: undertone ? [undertone] : [],
+        ...(depth ? { mk_tone: [cap(depth)] } : {}), ...(undertone ? { mk_undertone: [cap(undertone)] } : {}),
+      },
     }));
   };
   const next = () => {
     haptic();
     save(); // every answer is kept on their profile as they go
     if (step < TOTAL - 1) { setStep(step + 1); return; }
-    save(); router.push('/routine/plans');
+    router.push('/routine/plans');
   };
   // Skip goes straight to the plans. Back from there returns to the first question.
   const skip = () => { haptic(); save(); setStep(0); router.push({ pathname: '/routine/plans', params: { from: 'skip' } }); };
-  const [picked, setPicked] = useState<string | null>(null);
-  const ready = [!!goal, !!area, true, true, pains.length > 0 || shades.length > 0, true, !!picked, true, true, true][step];
 
-  const titles = [
-    'What’s your beauty goal?',
-    'Where should Moi start?',
-    'How much do you spend on beauty a month?',
-    'How many products are sitting unused?',
-    'Pick your 3 favorite shades.',
-    '',
-    'Your 3 looks.',
-    'Here’s what Moi found.',
-    'It adds up.',
-    'Pick your look.',
-  ];
+  // Their 3 looks come from Moi's look library, matched to everything they answered.
+  useEffect(() => {
+    if (step !== 6) return;
+    loadLooks().then(all => setLooks(topLooks(all, { area, vibes, length, texture, depth, undertone }))).catch(() => setLooks([]));
+  }, [step]);
+  const cards = looks.length
+    ? looks.map(l => ({ id: l.pin_id, name: l.labels.name, tags: lookTags(l.labels), face: faceOf(l.labels.vibes?.find(v => vibes.includes(v)) ?? l.labels.vibes?.[0]), url: l.pin_url }))
+    : (vibes.length ? vibes : ['soft glam', 'clean girl', 'siren']).slice(0, 3).map(v => { const o = VIBES.find(x => x.key === v)!; return { id: v, name: o.label, tags: [o.label], face: o.face, url: '' }; });
+
+  const ready = [!!goal, !!area, vibes.length > 0, true, true, true, pains.length > 0, true, !!picked, true, true][step];
+  const titles = ['What’s your beauty goal?', 'Where should Moi start?', 'Which looks are you drawn to?', 'Tell Moi about your hair.', 'And your skin.', 'How much do you spend on beauty a month?', 'What’s been hardest?', '', 'Here’s what Moi found.', 'It adds up.', 'Pick your look.'];
+  const subs = ['', 'You can add more later.', 'Pick up to 3.', 'So your looks work with what you have.', 'So every color suits you.', 'Moi keeps every pick inside it.', 'Pick all that apply.', '', '3 looks from Moi’s Pinterest, matched to you. Pick one to recreate.', '', 'Make Moi feel like yours.'];
   const scroller = useRef<any>(null);
-  const [full, setFull] = useState(false);
   const theme = useRoutine().theme;
   useEffect(() => { scroller.current?.scrollTo({ y: 0, animated: false }); }, [step]);
-  const subs = ['', 'You can add more later.', 'Moi keeps every pick inside it.', 'Be honest. Everyone has a few.', 'Moi tunes every pick to them.', '', 'Matched to your shades. Pick one to recreate.', '', '', 'Make Moi feel like yours.'];
+  const STEP_THEME = TOTAL - 1;
+  const title = titles[step];
+  const sub = subs[step];
 
   return (
     <View {...fill('glass-bg')} style={{ flex: 1, backgroundColor: '#E6E7E2' }}>
@@ -278,54 +298,47 @@ export default function Start() {
 
           {/* The question scrolls; the header and the Next button stay put. */}
           <ScrollView ref={scroller} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: wide ? 24 : 20, paddingBottom: 28 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-          {titles[step] ? <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: wide ? 52 : 40, lineHeight: wide ? 58 : 46, color: '#111114', marginTop: wide ? 48 : 34 }}>{titles[step]}</Text> : null}
-          {subs[step] ? <Text style={{ fontFamily: F.regular, fontSize: 16, color: '#4A4F63', marginTop: 8 }}>{subs[step]}</Text> : null}
+          {title ? <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: wide ? 52 : 40, lineHeight: wide ? 58 : 46, color: '#111114', marginTop: wide ? 48 : 34 }}>{title}</Text> : null}
+          {sub ? <Text style={{ fontFamily: F.regular, fontSize: 16, color: '#4A4F63', marginTop: 8 }}>{sub}</Text> : null}
 
           <View style={{ marginTop: 28, gap: 12 }}>
             {step === 0 ? GOALS.map(o => <Choice key={o.label} o={o} on={goal === o.label} onPress={() => { haptic('select'); setGoal(o.label); }} />) : null}
             {step === 1 ? AREAS.map(o => <Choice key={o.key} o={o} on={area === o.key} onPress={() => { haptic('select'); setArea(o.key); }} />) : null}
-            {step === 2 ? <Slider steps={SPEND} value={spend} onChange={setSpend} show={money} unit="a month" left="$0" right="$300+" /> : null}
-            {step === 3 ? <Slider steps={UNUSED} value={unused} onChange={setUnused} show={v => (v >= 20 ? '20+' : String(v))} unit={UNUSED[unused] === 1 ? 'product' : 'products'} left="None" right="20+" /> : null}
-            {step === 4 ? (
-              <View style={{ borderRadius: 32, backgroundColor: 'rgba(255,255,255,0.85)', borderWidth: 1, borderColor: '#FFF', padding: 20 }}>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center' }}>
-                  {SHADES.map(sh => {
-                    const i = shades.indexOf(sh.name); const on = i >= 0;
-                    return (
-                      <Pressable key={sh.name} onPress={() => { haptic('select'); if (!on && shades.length >= 3) { setFull(true); return; } setFull(false); setShades(on ? shades.filter(x => x !== sh.name) : [...shades, sh.name]); }}
-                        accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={sh.name} {...({ 'aria-checked': on } as object)}
-                        style={({ hovered, pressed, focused }: any) => ({ width: 76, alignItems: 'center', gap: 6, paddingVertical: 8, borderRadius: 18, backgroundColor: on ? '#F6EEF1' : hovered ? '#F7F7F9' : 'transparent', transform: [{ scale: pressed ? 0.96 : 1 }], ...ring(focused) })}>
-                        <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: sh.hex, borderWidth: on ? 3 : 1, borderColor: on ? '#111114' : 'rgba(0,0,0,0.08)', alignItems: 'center', justifyContent: 'center' }}>
-                          {on ? <Text style={{ fontFamily: F.bold, fontSize: 15, color: '#FFF' }}>{i + 1}</Text> : null}
-                        </View>
-                        <Text style={{ fontFamily: on ? F.semibold : F.regular, fontSize: 12, color: '#3A3F52' }}>{sh.name}</Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-                <Text accessibilityLiveRegion="polite" style={{ fontFamily: F.medium, fontSize: 14, color: full ? WINE : '#4A4F63', textAlign: 'center', marginTop: 12 }}>
-                  {full ? 'You’ve picked 3. Tap one to swap it out.' : `${shades.length} of 3 picked`}
+            {step === 2 ? (
+              <>
+                {VIBES.map(o => {
+                  const on = vibes.includes(o.key);
+                  return <Choice key={o.key} o={o} multi on={on} onPress={() => { haptic('select'); if (!on && vibes.length >= 3) { setFull(true); return; } setFull(false); setVibes(on ? vibes.filter(x => x !== o.key) : [...vibes, o.key]); }} />;
+                })}
+                <Text accessibilityLiveRegion="polite" style={{ fontFamily: F.medium, fontSize: 14, color: full ? WINE : '#4A4F63', textAlign: 'center' }}>
+                  {full ? 'You’ve picked 3. Tap one to swap it out.' : `${vibes.length} of 3 picked`}
                 </Text>
-                <View style={{ height: 1, backgroundColor: 'rgba(17,17,20,0.07)', marginVertical: 16 }} />
-                <Text style={{ fontFamily: F.semibold, fontSize: 16, color: '#111114', marginBottom: 10 }}>What’s been hardest?</Text>
-                <View style={{ gap: 8 }}>
-                  {PAINS.map(o => <Choice key={o.label} o={o} multi on={pains.includes(o.label)} onPress={() => { haptic('select'); setPains(pains.includes(o.label) ? pains.filter(x => x !== o.label) : [...pains, o.label]); }} />)}
-                </View>
+              </>
+            ) : null}
+            {step === 3 ? (
+              <View style={{ borderRadius: 32, backgroundColor: 'rgba(255,255,255,0.85)', borderWidth: 1, borderColor: '#FFF', padding: 22, gap: 22 }}>
+                <Group title="Length">{LENGTHS.map(([k, l]) => <Pill key={k} label={l} on={length === k} onPress={() => { haptic('select'); setLength(length === k ? null : k); }} />)}</Group>
+                <Group title="Texture">{TEXTURES.map(([k, l]) => <Pill key={k} label={l} on={texture === k} onPress={() => { haptic('select'); setTexture(texture === k ? null : k); }} />)}</Group>
               </View>
             ) : null}
-            {/* "Great picks!": their 3 shades as glossy marbles, then into their routine (after Spotify's playlist moment). */}
-            {step === 5 ? (
+            {step === 4 ? (
+              <View style={{ borderRadius: 32, backgroundColor: 'rgba(255,255,255,0.85)', borderWidth: 1, borderColor: '#FFF', padding: 22, gap: 22 }}>
+                <Group title="Skin tone">{DEPTHS.map(([k, l, hex]) => <Pill key={k} label={l} swatch={hex} on={depth === k} onPress={() => { haptic('select'); setDepth(depth === k ? null : k); }} />)}</Group>
+                <Group title="Undertone">{UNDERTONES.map(([k, l]) => <Pill key={l} label={l} on={undertone === (k || 'unsure')} onPress={() => { haptic('select'); setUndertone(k || 'unsure'); }} />)}</Group>
+              </View>
+            ) : null}
+            {step === 5 ? <Slider steps={SPEND} value={spend} onChange={setSpend} show={money} unit="a month" left="$0" right="$300+" /> : null}
+            {step === 6 ? PAINS.map(o => <Choice key={o.label} o={o} multi on={pains.includes(o.label)} onPress={() => { haptic('select'); setPains(pains.includes(o.label) ? pains.filter(x => x !== o.label) : [...pains, o.label]); }} />) : null}
+            {/* "Great picks!": the looks they chose as glossy circles, then into their routine (after Spotify's playlist moment). */}
+            {step === 7 ? (
               <View style={{ alignItems: 'center', gap: 18, paddingTop: wide ? 120 : 90 }}>
                 <View style={{ flexDirection: 'row' }} accessibilityElementsHidden importantForAccessibility="no">
-                  {(shades.length ? shades : ['Rose', 'Nude', 'Berry']).slice(0, 3).map((n, i) => {
-                    const hex = SHADES.find(x => x.name === n)?.hex ?? '#C96F7E';
-                    return (
-                      <View key={n} style={{ width: 96, height: 96, borderRadius: 48, marginLeft: i ? -24 : 0, backgroundColor: hex, borderWidth: 4, borderColor: '#F4F3EF', overflow: 'hidden', zIndex: 3 - i,
-                        ...({ boxShadow: '0 10px 24px rgba(31,36,48,0.18)' } as object) }}>
-                        {FACES[n] ? <Image source={FACES[n]} style={{ width: '100%', height: '100%' }} resizeMode="cover" /> : null}
-                      </View>
-                    );
-                  })}
+                  {cards.map((c, i) => (
+                    <View key={c.id} style={{ width: 96, height: 96, borderRadius: 48, marginLeft: i ? -24 : 0, backgroundColor: '#DDD', borderWidth: 4, borderColor: '#F4F3EF', overflow: 'hidden', zIndex: 3 - i,
+                      ...({ boxShadow: '0 10px 24px rgba(31,36,48,0.18)' } as object) }}>
+                      {FACES[c.face] ? <Image source={FACES[c.face]} style={{ width: '100%', height: '100%' }} resizeMode="cover" /> : null}
+                    </View>
+                  ))}
                 </View>
                 <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: wide ? 48 : 40, color: '#111114', textAlign: 'center' }}>Great picks!</Text>
                 <Text style={{ fontFamily: F.regular, fontSize: 17, lineHeight: 24, color: '#3A3F52', textAlign: 'center' }}>We’ve made a routine to get you there.</Text>
@@ -341,32 +354,30 @@ export default function Start() {
                 </Pressable>
               </View>
             ) : null}
-            {/* "Your 3 looks": matched to their shades, each from Moi's Pinterest. Pick one to recreate (no Pinterest login needed). */}
-            {step === 6 ? (
+            {/* "Your 3 looks": matched from Moi's look library. Pick one to recreate (no Pinterest login needed). */}
+            {step === 8 ? (
               <View style={{ gap: 14, marginTop: 6 }} accessibilityRole="radiogroup">
-                {(shades.length ? shades : ['Rose', 'Nude', 'Berry']).slice(0, 3).map(n => {
-                  const look = SHADE_LOOK[n] ?? { name: n, tags: [n] };
-                  const on = picked === n;
+                {cards.map(c => {
+                  const on = picked === c.id;
                   return (
-                    <Pressable key={n} onPress={() => { haptic('select'); setPicked(n); setRoutine(r => ({ ...r, lookText: look.name })); }}
-                      accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${look.name}. ${look.tags.join(', ')}`} {...({ 'aria-checked': on } as object)}
+                    <Pressable key={c.id} onPress={() => { haptic('select'); setPicked(c.id); setRoutine(r => ({ ...r, lookText: c.name, prefs: { ...(r.prefs ?? {}), onb_look: [c.name], ...(c.url ? { onb_look_pin: [c.url] } : {}) } })); }}
+                      accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${c.name}. ${c.tags.join(', ')}`} {...({ 'aria-checked': on } as object)}
                       style={({ hovered, pressed, focused }: any) => ({ flexDirection: 'row', gap: 14, padding: 10, borderRadius: 24, backgroundColor: '#FFF', borderWidth: on ? 2.5 : 1, borderColor: on ? WINE : hovered ? 'rgba(17,17,20,0.25)' : 'rgba(17,17,20,0.08)', transform: [{ scale: pressed ? 0.99 : 1 }], ...ring(focused) })}>
-                      <View style={{ width: wide ? 140 : 108, height: wide ? 170 : 132, borderRadius: 16, overflow: 'hidden', backgroundColor: SHADES.find(x => x.name === n)?.hex ?? '#DDD' }}>
-                        {FACES[n] ? <Image source={FACES[n]} style={{ width: '100%', height: '100%' }} resizeMode="cover" /> : null}
-                        {/* Says where it's from: Moi's Pinterest (only once the looks really come from the boards). */}
-                        {PINTEREST_URL ? <View style={{ position: 'absolute', left: 6, bottom: 6, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 7, paddingVertical: 3, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.92)' }}>
+                      <View style={{ width: wide ? 140 : 108, height: wide ? 170 : 132, borderRadius: 16, overflow: 'hidden', backgroundColor: '#DDD' }}>
+                        {FACES[c.face] ? <Image source={FACES[c.face]} style={{ width: '100%', height: '100%' }} resizeMode="cover" /> : null}
+                        {c.url ? <View style={{ position: 'absolute', left: 6, bottom: 6, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 7, paddingVertical: 3, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.92)' }}>
                           <Svg width={11} height={11} viewBox="0 0 24 24"><Circle cx={12} cy={12} r={11} fill="#E60023" /><Path d="M12.3 5.5c-3.6 0-5.4 2.6-5.4 4.7 0 1.3.5 2.4 1.5 2.8.2.1.3 0 .4-.2l.1-.6c.1-.2 0-.3-.1-.5-.3-.4-.5-.9-.5-1.6 0-2 1.5-3.8 4-3.8 2.2 0 3.4 1.3 3.4 3.1 0 2.4-1 4.4-2.6 4.4-.9 0-1.5-.7-1.3-1.6.2-1 .7-2.2.7-2.9 0-.7-.4-1.2-1.1-1.2-.9 0-1.6.9-1.6 2.2 0 .8.3 1.3.3 1.3l-1 4.4c-.3 1.3 0 2.9 0 3 0 .1.1.1.2 0 .1-.1 1-1.3 1.4-2.5l.5-2.1c.3.5 1 .9 1.8.9 2.4 0 4-2.2 4-5.1 0-2.2-1.9-4.3-4.7-4.3z" fill="#FFF" /></Svg>
                           <Text style={{ fontFamily: F.semibold, fontSize: 10.5, color: '#111114' }}>Pinterest</Text>
                         </View> : null}
                       </View>
                       <View style={{ flex: 1, justifyContent: 'center', gap: 8 }}>
-                        <Text style={{ fontFamily: F.semibold, fontSize: 18, color: '#111114' }}>{look.name}</Text>
+                        <Text style={{ fontFamily: F.semibold, fontSize: 18, color: '#111114' }}>{c.name}</Text>
                         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                          {look.tags.map(t => <View key={t} style={{ paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999, backgroundColor: '#F4F1F2' }}><Text style={{ fontFamily: F.medium, fontSize: 12, color: '#4A4F63' }}>{t}</Text></View>)}
+                          {c.tags.map(t => <View key={t} style={{ paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999, backgroundColor: '#F4F1F2' }}><Text style={{ fontFamily: F.medium, fontSize: 12, color: '#4A4F63' }}>{t}</Text></View>)}
                         </View>
                         <Text style={{ fontFamily: F.semibold, fontSize: 14, color: on ? WINE : '#4A4F63' }}>{on ? '✓ Recreating this look' : 'Recreate this look'}</Text>
-                        {PINTEREST_URL ? (
-                          <Text accessibilityRole="link" onPress={() => { if (typeof window !== 'undefined') window.open(PINTEREST_URL, '_blank', 'noopener'); }} style={{ fontFamily: F.medium, fontSize: 12.5, color: '#4A4F63', textDecorationLine: 'underline' }}>View on Pinterest ↗</Text>
+                        {c.url ? (
+                          <Text accessibilityRole="link" onPress={() => { if (typeof window !== 'undefined') window.open(c.url, '_blank', 'noopener'); }} style={{ fontFamily: F.medium, fontSize: 12.5, color: '#4A4F63', textDecorationLine: 'underline' }}>See the look on Pinterest ↗</Text>
                         ) : null}
                       </View>
                     </Pressable>
@@ -374,34 +385,13 @@ export default function Start() {
                 })}
               </View>
             ) : null}
-            {step === 9 ? <ThemePicker value={theme} onChange={k => setRoutine(r => (r.theme === k ? r : { ...r, theme: k }))} /> : null}
-            {step === 8 ? <Savings yearly={yearly} unused={UNUSED[unused]} spend={money(SPEND[spend])} /> : null}
-            {step === 7 ? (
-              <View style={{ borderRadius: 32, backgroundColor: 'rgba(255,255,255,0.85)', borderWidth: 1, borderColor: '#FFF', padding: 28, gap: 18 }}>
-                {shelf > 0 ? (
-                  <View style={{ alignItems: 'center' }}>
-                    <Text style={{ fontFamily: F.bold, fontSize: 64, letterSpacing: -2, color: WINE }}>${shelf}</Text>
-                    <Text style={{ fontFamily: F.medium, fontSize: 16, color: '#4A4F63', textAlign: 'center' }}>is about what’s sitting unused on your shelf.</Text>
-                  </View>
-                ) : null}
-                {[
-                  `A ${area ?? 'beauty'} routine ${GOAL_LINE[goal ?? ''] ?? 'built around you'}`,
-                  `Picks inside your ${money(SPEND[spend])} a month`,
-                  shades.length ? `Every color tuned to ${shades.join(', ')}` : 'Colors tuned to your shades',
-                  'Only what’s missing, so nothing else goes unused',
-                ].map(t => (
-                  <View key={t} style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-                    <Svg width={22} height={22} viewBox="0 0 24 24"><Circle cx={12} cy={12} r={11} fill={WINE} /><Path d="M7 12.5l3.2 3.2L17 9" stroke="#FFF" strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
-                    <Text style={{ flex: 1, fontFamily: F.medium, fontSize: 17, color: '#111114' }}>{t}</Text>
-                  </View>
-                ))}
-              </View>
-            ) : null}
+            {step === 9 ? <Savings yearly={yearly} spend={money(SPEND[spend])} /> : null}
+            {step === STEP_THEME ? <ThemePicker value={theme} onChange={k => setRoutine(r => (r.theme === k ? r : { ...r, theme: k }))} /> : null}
           </View>
           </ScrollView>
 
           <View style={{ paddingHorizontal: wide ? 24 : 20, paddingTop: 12 }}>
-          {step === 5 ? null : <Key label={step === TOTAL - 1 ? 'Pick your plan' : 'Next'} height={58} wide disabled={!ready} onPress={next} chevron={step < TOTAL - 1} />}
+          {step === 7 ? null : <Key label={step === TOTAL - 1 ? 'Pick your plan' : 'Next'} height={58} wide disabled={!ready} onPress={next} chevron={step < TOTAL - 1} />}
           </View>
         </View>
       </SafeAreaView>
