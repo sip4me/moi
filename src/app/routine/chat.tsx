@@ -30,6 +30,7 @@ import Checkout from './checkout';
 import Done from './done';
 import { F } from '../../theme';
 import { haptic } from '../../lib/haptics';
+import { ShareMyRoutine } from '../../components/routine/Social';
 import { archiveChat, openChatListeners, pending, takeChat } from '../../lib/routine/chats';
 
 const crown = require('../../../assets/crown-pink.png');
@@ -404,6 +405,157 @@ export default function Chat() {
     );
   };
 
+  // ── Moi's picks as one routine: numbered steps with a marble each, a total, a budget they can change, swap or drop
+  // any step, then save it to their routine and share it. Every change is theirs: budget and swap ask Moi, never decide.
+  const [dropped, setDropped] = useState<Record<string, boolean>>({});
+  const [savedSet, setSavedSet] = useState<Record<string, boolean>>({});
+  const [tuning, setTuning] = useState<string | null>(null); // which message's palette is open for edits
+  const BUDGETS: { label: string; say: string }[] = [
+    { label: 'Under $25', say: 'Keep this routine under $25 in total.' },
+    { label: '$25–60', say: 'Keep this routine between $25 and $60 in total.' },
+    { label: '$60+', say: 'I’m happy to spend $60 or more on this routine.' },
+  ];
+  const routineCard = (m: ChatMsg) => {
+    const all = (m.cards ?? []).slice(0, 5).map((c, n) => ({ c, n })).filter(x => !dropped[`${m.id}:${x.n}`]); // 5 steps at most, so it never overwhelms
+    const total = all.reduce((t, { c }) => t + (c.source === 'moi' && c.item.price ? c.item.price : 0), 0);
+    const priced = all.filter(({ c }) => c.source === 'moi' && c.item.price).length;
+    const saved = !!savedSet[m.id];
+    const isLast = m === last;
+    const saveAll = () => {
+      if (locked) { router.push('/routine/plans'); return; }
+      haptic('success');
+      const items: Item[] = all.map(({ c }) => (c.source === 'moi' ? c.item : { kind: 'custom', brand: c.brand, name: c.name, category: c.category ?? 'other', tags: [] } as Item));
+      setRoutine(r => placeItems(r, items));
+      setSavedSet(x => ({ ...x, [m.id]: true }));
+    };
+    return (
+      <View style={{ borderRadius: 26, padding: 16, gap: 14, backgroundColor: 'rgba(255,255,255,0.82)', borderWidth: 1, borderColor: 'rgba(17,17,20,0.07)', shadowColor: '#1F2430', shadowOpacity: 0.08, shadowRadius: 22, shadowOffset: { width: 0, height: 10 } }}>
+        {/* Header: what it is, how many steps, what it adds up to */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Image source={crown} style={{ width: 30, height: 30, transform: [{ rotate: '-12deg' }] }} resizeMode="contain" accessibilityElementsHidden importantForAccessibility="no" />
+          <View style={{ flex: 1 }}>
+            <Text {...({ dataSet: { grad: 'title' } } as any)} accessibilityRole="header" style={{ fontFamily: F.semibold, fontWeight: '700', fontSize: 18, letterSpacing: -0.4, color: '#2A2F3E' }}>{look ? `Your ${look} routine` : 'Your routine'}</Text>
+            <Text style={{ fontFamily: SYS ?? F.medium, fontSize: 12.5, color: '#5E6272' }}>{`${all.length} step${all.length === 1 ? '' : 's'}${priced ? ` · about $${Math.round(total)}${priced < all.length ? '+' : ''}` : ''}`}</Text>
+          </View>
+        </View>
+        {/* Budget: tap to ask Moi to fit it */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+          <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 12, color: '#5E6272', marginRight: 2 }}>Budget</Text>
+          {BUDGETS.map(b => (
+            <Pressable key={b.label} onPress={() => { if (busy) return; haptic('select'); ask(b.label, b.say); }} disabled={busy} accessibilityRole="button" accessibilityLabel={`Fit this routine to ${b.label}`}
+              style={({ hovered, pressed, focused }: any) => ({ height: 28, paddingHorizontal: 11, borderRadius: 14, justifyContent: 'center', opacity: busy ? 0.45 : 1, backgroundColor: pressed ? '#E6E8EB' : hovered ? '#F1F3F5' : 'rgba(255,255,255,0.9)', borderWidth: 1, borderColor: hovered ? 'rgba(17,17,20,0.28)' : 'rgba(17,17,20,0.12)', transform: [{ scale: pressed ? 0.97 : 1 }], ...ring(focused) })}>
+              <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 12, color: '#111114' }}>{b.label}</Text>
+            </Pressable>
+          ))}
+        </View>
+        {/* Palette: the routine's colours in one circle. "Edit colours" lets them nudge a shade before saving. */}
+        {(() => {
+          const sw = all.map(({ c }) => ({ step: c.step || '', hex: c.source === 'moi' ? (COLOUR.includes(c.item.category) ? shadeOf(c.item) : undefined) : c.shade_hex ?? undefined })).filter(x => x.hex) as { step: string; hex: string }[];
+          if (!sw.length) return null;
+          const R = 30, cx = 32, cy = 32;
+          const slice = (i: number, n: number) => {
+            if (n === 1) return null;
+            const a0 = (i / n) * Math.PI * 2 - Math.PI / 2, a1 = ((i + 1) / n) * Math.PI * 2 - Math.PI / 2;
+            const p = (a: number) => `${cx + R * Math.cos(a)} ${cy + R * Math.sin(a)}`;
+            return `M${cx} ${cy} L${p(a0)} A${R} ${R} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${p(a1)} Z`;
+          };
+          const open = tuning === m.id && !saved;
+          return (
+            <View style={{ gap: 10 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <View accessible accessibilityLabel={`Palette: ${sw.length} shade${sw.length === 1 ? '' : 's'}`} style={{ width: 64, height: 64, borderRadius: 32, shadowColor: '#1F2430', shadowOpacity: 0.16, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } }}>
+                  <Svg width={64} height={64} viewBox="0 0 64 64">
+                    {sw.length === 1 ? <Path d={`M${cx - R} ${cy}a${R} ${R} 0 1 0 ${2 * R} 0a${R} ${R} 0 1 0 ${-2 * R} 0`} fill={sw[0].hex} /> : sw.map((x, i) => <Path key={i} d={slice(i, sw.length)!} fill={x.hex} stroke="#FFFFFF" strokeWidth={1.5} />)}
+                    <Path d={`M${cx - R} ${cy}a${R} ${R} 0 1 0 ${2 * R} 0a${R} ${R} 0 1 0 ${-2 * R} 0`} fill="none" stroke="rgba(255,255,255,0.9)" strokeWidth={2} />
+                  </Svg>
+                </View>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '700', fontSize: 14, color: '#111114' }}>Your palette</Text>
+                  <Text style={{ fontFamily: SYS ?? F.medium, fontSize: 12, color: '#5E6272' }}>{saved ? 'Saved with your routine' : 'Change any shade before you save'}</Text>
+                </View>
+                {!saved ? small(open ? 'Done' : 'Edit colours', () => { haptic('select'); setTuning(open ? null : m.id); }, open ? 'Close colour edits' : 'Edit the palette colours') : null}
+              </View>
+              {open ? sw.map(x => (
+                <View key={x.step + x.hex} style={{ gap: 6 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: x.hex, borderWidth: 1, borderColor: 'rgba(17,17,20,0.1)' }} />
+                  <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 12.5, color: '#111114' }}>{x.step || 'Shade'}</Text>
+                  </View>
+                  <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap', paddingLeft: 26 }}>
+                  {['Warmer', 'Cooler', 'Lighter', 'Deeper'].map(w => (
+                    <Pressable key={w} disabled={busy} onPress={() => { haptic('select'); setTuning(null); ask(`${w} ${(x.step || 'shade').toLowerCase()}`, `Make the ${(x.step || 'shade').toLowerCase()} shade a little ${w.toLowerCase()} and keep the rest of the routine.`); }} accessibilityRole="button" accessibilityLabel={`Make the ${x.step || 'shade'} ${w.toLowerCase()}`}
+                      style={({ hovered, pressed, focused }: any) => ({ height: 26, paddingHorizontal: 10, borderRadius: 13, justifyContent: 'center', opacity: busy ? 0.45 : 1, backgroundColor: pressed ? '#E6E8EB' : hovered ? '#F1F3F5' : '#FFFFFF', borderWidth: 1, borderColor: hovered ? 'rgba(17,17,20,0.28)' : 'rgba(17,17,20,0.12)', ...ring(focused) })}>
+                      <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 11.5, color: '#111114' }}>{w}</Text>
+                    </Pressable>
+                  ))}
+                  </View>
+                </View>
+              )) : null}
+            </View>
+          );
+        })()}
+        {/* Steps: a numbered line of marbles */}
+        <View>
+          {all.map(({ c, n }, i) => {
+            const item = c.source === 'moi' ? c.item : null;
+            const category = categoryFromText(c.step, item ? item.name : `${(c as any).name ?? ''}`) ?? (item ? item.category : (c as any).category ?? 'other');
+            const brand = item ? item.brand : (c as any).brand;
+            const name = item ? item.name : (c as any).name;
+            const stepName = c.step || category.replace(/_/g, ' ').replace(/^./, (x: string) => x.toUpperCase());
+            const buy = item ? storeLinks(item)[0] : null;
+            const openBuy = item && buy ? () => openStore(item, buy, 'chat') : c.source === 'web' ? () => { logClick({ brand: c.brand, product: c.name, store: c.amazon ? 'Amazon' : host(c.url), source: 'chat', web: true, tagged: !!c.amazon }); Linking.openURL(c.amazon ? c.url : withUtm(c.url)); } : null;
+            return (
+              <View key={n} style={{ flexDirection: 'row', gap: 12, alignItems: 'center', paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderTopColor: 'rgba(17,17,20,0.06)' }}>
+                <View>
+                  <Bubble category={category} item={item ?? undefined} size={52} />
+                  <View style={{ position: 'absolute', top: -2, left: -2, width: 20, height: 20, borderRadius: 10, backgroundColor: '#2A2F3E', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FFFFFF' }}>
+                    <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '700', fontSize: 10, color: '#FFFFFF' }}>{i + 1}</Text>
+                  </View>
+                </View>
+                <View style={{ flex: 1, gap: 1 }}>
+                  <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '700', fontSize: 14, color: '#111114' }}>{stepName}</Text>
+                  <Text numberOfLines={1} style={{ fontFamily: SYS ?? F.medium, fontSize: 12.5, color: '#3A3C45' }}>{`${brand} ${name}`}</Text>
+                  <Text numberOfLines={1} style={{ fontFamily: SYS ?? F.medium, fontSize: 11.5, color: '#6C6F7A' }}>{[item?.price ? `$${Math.round(item.price)}` : null, c.shadeMatch ? `Shade: ${c.shadeMatch}` : null, c.source === 'web' ? 'From the web' : null].filter(Boolean).join(' · ') || c.why}</Text>
+                </View>
+                {/* Per step: buy, swap, remove */}
+                <View style={{ flexDirection: 'row', gap: 6 }}>
+                  {openBuy ? iconBtn('bag', `Buy ${name}`, openBuy) : null}
+                  {isLast ? iconBtn('swap', `Swap the ${stepName}`, () => { if (busy) return; ask(`Swap ${stepName.toLowerCase()}`, `Show me a different ${stepName.toLowerCase()} for this routine.`); }) : null}
+                  {iconBtn('x', `Remove the ${stepName}`, () => { haptic('select'); setDropped(d => ({ ...d, [`${m.id}:${n}`]: true })); })}
+                </View>
+              </View>
+            );
+          })}
+        </View>
+        {/* Save it, then share it */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <View style={{ flex: 1 }}>
+            <Btn label={saved ? 'Saved to my routine' : locked ? 'Unlock to save this routine' : 'Save to my routine'} disabled={saved || !all.length} onPress={saved ? undefined : saveAll} />
+          </View>
+          {saved ? <ShareMyRoutine s={rs} size={44} /> : null}
+        </View>
+        {saved ? (
+          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+            {small('See my routine', () => { haptic('select'); openScreen('routine'); }, 'Open my routine to edit it')}
+            {small('Start a new look', () => { haptic('select'); newChatListeners.forEach(f => f()); }, 'Start a new chat for a different look')}
+          </View>
+        ) : null}
+        <Text style={{ fontFamily: F.regular, fontSize: 11, lineHeight: 15, color: '#6C6F7A' }}>{`${all.some(({ c }) => c.source === 'moi' || (c as any).amazon) ? 'As an Amazon Associate, Moi earns from qualifying purchases. ' : ''}Prices are estimates; the store shows the current price.`}</Text>
+      </View>
+    );
+  };
+  // Small round icon buttons for each step.
+  const iconBtn = (kind: 'bag' | 'swap' | 'x', label: string, onPress: () => void) => (
+    <Pressable onPress={onPress} disabled={busy && kind === 'swap'} accessibilityRole="button" accessibilityLabel={label} hitSlop={4}
+      style={({ hovered, pressed, focused }: any) => ({ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', opacity: busy && kind === 'swap' ? 0.45 : 1, backgroundColor: pressed ? '#DADDE2' : hovered ? '#E6E8EB' : '#F1F3F5', borderWidth: 1, borderColor: hovered ? 'rgba(17,17,20,0.22)' : 'rgba(20,20,40,0.08)', transform: [{ scale: pressed ? 0.94 : 1 }], ...ring(focused) })}>
+      <Svg width={15} height={15} viewBox="0 0 24 24">
+        {kind === 'bag' ? <Path d="M6 8h12l-1 12H7L6 8Zm3 0a3 3 0 0 1 6 0" stroke="#111114" strokeWidth={2} fill="none" strokeLinejoin="round" />
+          : kind === 'swap' ? <Path d="M7 7h11l-3-3M17 17H6l3 3" stroke="#111114" strokeWidth={2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+          : <Path d="M7 7l10 10M17 7L7 17" stroke="#111114" strokeWidth={2} strokeLinecap="round" />}
+      </Svg>
+    </Pressable>
+  );
+
   // "Matching routine…" with a blue shimmer while Moi works, then a folded trace above the answer.
   const think = (key: string, steps: string[], live: boolean) => {
     const expanded = live || !!open[key];
@@ -471,7 +623,7 @@ export default function Chat() {
             <View style={{ gap: 12, paddingVertical: 4 }}>
               {m.steps?.length && m.cards?.length ? think(m.id, m.steps, false) : null}
               {m.text ? <Text style={[T, { fontSize: 15, lineHeight: 22 }]}>{m.local === 'area' && opener.length && !showAll ? hello : m.text}</Text> : null}
-              {m.cards?.length ? <View style={{ gap: 14 }}>{(more[m.id] ? m.cards : m.cards.slice(0, 2)).map(card)}
+              {(m.cards?.length ?? 0) >= 2 ? routineCard(m) : m.cards?.length ? <View style={{ gap: 14 }}>{(more[m.id] ? m.cards : m.cards.slice(0, 2)).map(card)}
                 {m.cards.length > 2 ? (
                   <Pressable onPress={() => setMore(x => ({ ...x, [m.id]: !x[m.id] }))} accessibilityRole="button" accessibilityState={{ expanded: !!more[m.id] }}
                     accessibilityLabel={more[m.id] ? 'Show fewer products' : `See ${m.cards.length - 2} more product${m.cards.length - 2 === 1 ? '' : 's'}`}
@@ -510,7 +662,7 @@ export default function Chat() {
                   )}
                 </View>
               ) : null}
-              {m === last && !busy && !m.ask && (!m.local || !!screenOf(m)) && m.id !== 'hello' && nextGoals.length ? goalChips('Keep going', nextGoals) : null}
+              {m === last && !busy && !m.ask && (m.cards?.length ?? 0) < 2 && (!m.local || !!screenOf(m)) && m.id !== 'hello' && nextGoals.length ? goalChips('Keep going', nextGoals) : null}
               {m === last && m.ask ? (
                 <View style={{ gap: 8 }}>
                   {!norm(m.text).includes(norm(m.ask.q)) ? <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 13, color: '#111114' }}>{m.ask.q}</Text> : null}

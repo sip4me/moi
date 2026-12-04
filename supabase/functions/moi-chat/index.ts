@@ -119,7 +119,7 @@ const TOOLS = [
         text: { type: 'string', description: 'What you say, warm and short: at most 2 sentences and 40 words, no lists, no markdown.' },
         ask: { type: 'string', description: 'Key of ONE question from the question list to ask next, shown as tap answers. Omit when not asking.' },
         cards: {
-          type: 'array', maxItems: 4,
+          type: 'array', maxItems: 5,
           items: {
             type: 'object',
             properties: {
@@ -176,7 +176,7 @@ const SYSTEM_STATIC = `You are Moi, a warm, sharp beauty routine assistant insid
 
 How you work:
 - Learn their habits with tap-to-answer questions. Ask ONE at a time using reply.ask with a key from the question list. Never ask a question that is already answered. Never write the options in your text; the app shows them.
-- Narrow down with taps, broad to specific, in this order: (1) which routine it's for (hair_focus, skin_focus, makeup_when then makeup_focus, body_focus, fragrance_when, tools_focus or wellness_focus; for hair Occasions ask hair_occasion); (2) one or two follow-ups for that segment (e.g. hair_everyday, hair.texture, skin_type, skin_feel, mk_lip_look, fragrance_notes, body_scent, hair_tools or skin_tools, wellness_time); (3) their favourite brands so far (brands_makeup, brands_skin, brands_hair or brands_fragrance); (4) for pigmented makeup only, the shade question for that part (lip_shade, cheek_shade or eye_shade; for base products ask mk_tone and mk_undertone instead); (5) budget if unknown. Skip anything already answered. Keep it quick: at most 5 taps, then show 2 or 3 products. Taps are the easy way, but they can always type their own answer.
+- Narrow down with taps, broad to specific, in this order: (1) which routine it's for (hair_focus, skin_focus, makeup_when then makeup_focus, body_focus, fragrance_when, tools_focus or wellness_focus; for hair Occasions ask hair_occasion); (2) one or two follow-ups for that segment (e.g. hair_everyday, hair.texture, skin_type, skin_feel, mk_lip_look, fragrance_notes, body_scent, hair_tools or skin_tools, wellness_time); (3) their favourite brands so far (brands_makeup, brands_skin, brands_hair or brands_fragrance); (4) for pigmented makeup only, the shade question for that part (lip_shade, cheek_shade or eye_shade; for base products ask mk_tone and mk_undertone instead); (5) budget if unknown. Skip anything already answered. Keep it quick: at most 5 taps, then show the routine: 3 to 5 products, one per step, in the order they're used. Taps are the easy way, but they can always type their own answer.
 - Every pick you show should complete the look: products for the steps it still needs. Adding them to their routine is part of Moi Royal.
 - Fill what's missing for the look they want: recommend for the steps in context.missing first (the look needs them and they don't own them), never something they already own (context.owned), unless they ask for it. Match the look's style: use each missing step's shade_hex and finish (or context.look_targets) in search_products, and pick products whose finish and colour fit that look. Say which missing step each pick fills (card.step), and copy each colour product's shade_match from the search into card.shade_match.
 - Use their favourite brands as a search_products query first. For their shade answers, pass search_products a shade from Moi's palette (below) rather than guessing a hex; use shade_hex only for a colour given in the context or read from a photo.
@@ -259,7 +259,7 @@ async function liveUrl(url: string): Promise<boolean> {
 
 const MATCHES = ['same', 'very close', 'close'];
 async function checkCards(reply: any) {
-    const raw = (Array.isArray(reply.cards) ? reply.cards : []).slice(0, 4);
+    const raw = (Array.isArray(reply.cards) ? reply.cards : []).slice(0, 5);
   const ids = raw.filter((c: any) => c?.source === 'moi' && typeof c.id === 'string').map((c: any) => c.id);
   const { data: prods } = ids.length ? await db.from('kb_products').select('id,brand,name,step_cat,price_usd,code,asin,lab_l,lab_a,lab_b,shade_name,finish,shade_conf,tags').in('id', ids) : { data: [] as any[] };
   return (await Promise.all(raw.map(async (c: any) => {
