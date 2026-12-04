@@ -380,7 +380,7 @@ export default function Start() {
                 {cards.map(c => {
                   const on = picked === c.id;
                   return (
-                    <Pressable key={c.id} onPress={() => { haptic('select'); setPicked(c.id); setRoutine(r => ({ ...r, lookText: c.name, prefs: { ...(r.prefs ?? {}), onb_look: [c.name], ...(c.url ? { onb_look_pin: [c.url] } : {}) } })); }}
+                    <Pressable key={c.id} onPress={() => { haptic('select'); setPicked(c.id); setRoutine(r => ({ ...r, lookText: c.name, prefs: { ...(r.prefs ?? {}), onb_look: [c.name], ...(c.url ? { onb_look_pin: [c.url] } : {}), ...(c.img ? { onb_look_img: [c.img] } : {}) } })); }}
                       accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${c.name}. ${c.tags.join(', ')}`} {...({ 'aria-checked': on } as object)}
                       style={({ hovered, pressed, focused }: any) => ({ flexDirection: 'row', gap: 14, padding: 10, borderRadius: 24, backgroundColor: '#FFF', borderWidth: on ? 2.5 : 1, borderColor: on ? WINE : hovered ? 'rgba(17,17,20,0.25)' : 'rgba(17,17,20,0.08)', transform: [{ scale: pressed ? 0.99 : 1 }], ...ring(focused) })}>
                       <View style={{ width: wide ? 150 : 118, height: wide ? 200 : 158, borderRadius: 16, overflow: 'hidden', backgroundColor: '#DDD' }}>
