@@ -29,6 +29,8 @@ import Look from './look';
 import Checkout from './checkout';
 import Done from './done';
 import { F } from '../../theme';
+import { haptic } from '../../lib/haptics';
+import { archiveChat, openChatListeners, pending, takeChat } from '../../lib/routine/chats';
 
 const crown = require('../../../assets/crown-pink.png');
 let uid = 0;
@@ -111,10 +113,21 @@ export default function Chat() {
   const scroll = useRef<any>(null);
   // "New chat": start over with Moi's hello, a green "New chat" marker on top, and the old chat cleared from this device.
   const [fresh, setFresh] = useState(false);
+  const [showAll, setShowAll] = useState(false); // the opening keeps to a few choices; "Something else" shows the rest
   useEffect(() => {
-    const start = () => { kept = [START]; AsyncStorage.removeItem(CHAT_KEY).catch(() => {}); setMsgs([{ ...START, id: `hello-${Date.now()}` }]); setMore({}); setOpen({}); setText(''); setFresh(true); };
-    newChatListeners.add(start);
-    return () => { newChatListeners.delete(start); };
+    // The chat they're leaving is filed under Chats in the menu, so nothing is lost.
+    const start = () => { archiveChat(storable(kept)); kept = [START]; AsyncStorage.removeItem(CHAT_KEY).catch(() => {}); setMsgs([{ ...START, id: `hello-${Date.now()}` }]); setMore({}); setOpen({}); setText(''); setFresh(true); setShowAll(false); };
+    // Reopening a saved chat: file the current one, then bring the saved one back where they left it.
+    const reopen = async (cid: string) => {
+      pending.id = null;
+      const c = await takeChat(cid); if (!c) return;
+      await archiveChat(storable(kept));
+      kept = c.msgs as ChatMsg[]; landed.current = false;
+      setMsgs(c.msgs as ChatMsg[]); setMore({}); setOpen({}); setText(''); setFresh(false);
+    };
+    newChatListeners.add(start); openChatListeners.add(reopen);
+    if (pending.id) reopen(pending.id);
+    return () => { newChatListeners.delete(start); openChatListeners.delete(reopen); };
   }, []);
   const landed = useRef(false); // opening a saved chat lands on the latest message
   // The chat sits inside the page's scroller, so on the web the page itself is scrolled to the newest message.
@@ -239,6 +252,14 @@ export default function Chat() {
   // Goals they haven't asked about yet, shown under Moi's latest answer.
   const asked = new Set(msgs.filter(m => m.role === 'user').map(m => m.text));
   const nextGoals = GOALS.filter(g => !asked.has(g.label)).slice(0, 3);
+  // What they told us in the questions: the look Moi matched and their main goal. Two choices at most.
+  const look = rs.prefs?.onb_look?.[0] ?? rs.lookText;
+  const goalSaid = rs.prefs?.onb_goal?.[0];
+  const opener: { label: string; say: string }[] = [
+    ...(look ? [{ label: `Build my ${look} routine`, say: `Build me a routine for the ${look} look.` }] : []),
+    ...(goalSaid ? [{ label: goalSaid, say: `My goal is: ${goalSaid}. Where should I start?` }] : []),
+  ];
+  const hello = look ? `Hi, I’m Moi. Ready to build your ${look} routine?` : 'Hi, I’m Moi. Let’s start with your goal.';
   const goalChips = (title: string, list: typeof GOALS) => (
     <View style={{ gap: 8 }}>
       <Text style={{ fontFamily: SYS ?? F.semibold, fontWeight: '600', fontSize: 12, color: '#6C6A80' }}>{title}</Text>
@@ -449,7 +470,7 @@ export default function Chat() {
           <View key={m.id} style={{ width: '100%' }}>
             <View style={{ gap: 12, paddingVertical: 4 }}>
               {m.steps?.length && m.cards?.length ? think(m.id, m.steps, false) : null}
-              {m.text ? <Text style={[T, { fontSize: 15, lineHeight: 22 }]}>{m.text}</Text> : null}
+              {m.text ? <Text style={[T, { fontSize: 15, lineHeight: 22 }]}>{m.local === 'area' && opener.length && !showAll ? hello : m.text}</Text> : null}
               {m.cards?.length ? <View style={{ gap: 14 }}>{(more[m.id] ? m.cards : m.cards.slice(0, 2)).map(card)}
                 {m.cards.length > 2 ? (
                   <Pressable onPress={() => setMore(x => ({ ...x, [m.id]: !x[m.id] }))} accessibilityRole="button" accessibilityState={{ expanded: !!more[m.id] }}
@@ -472,17 +493,21 @@ export default function Chat() {
               ) : null}
               {m === last && m.local === 'area' ? (
                 <View style={{ gap: 8 }}>
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                    {TYPES.map(t => chip(t.label, types.includes(t.label), () => toggleType(t.label)))}
-                    {types.length ? chip('Start', false, startTypes, true) : null}
-                  </View>
-                  <Text style={{ fontFamily: SYS ?? F.medium, fontSize: 11, color: '#6C6A80' }}>Pick as many as you like</Text>
-                  <View style={{ height: 6 }} />
-                  {goalChips('Or start with a goal', GOALS)}
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.7)', borderWidth: 1, borderColor: 'rgba(17,17,20,0.06)' }}>
-                    <Text style={{ fontSize: 16 }} accessibilityElementsHidden importantForAccessibility="no">📌</Text>
-                    <Text style={{ flex: 1, fontFamily: SYS ?? F.medium, fontSize: 13, lineHeight: 18, color: '#3A3C45' }}>Got a look in mind? Paste a Pinterest link or attach a photo, and Moi will recreate it.</Text>
-                  </View>
+                  {/* A short start: their look and goal from the questions, then "Something else" for the rest. */}
+                  {opener.length && !showAll ? (
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                      {opener.map(g => chip(g.label, false, () => pickGoal(g), g === opener[0]))}
+                      {chip('Something else', false, () => { haptic('select'); setShowAll(true); })}
+                    </View>
+                  ) : (
+                    <>
+                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                        {TYPES.map(t => chip(t.label, types.includes(t.label), () => toggleType(t.label)))}
+                        {types.length ? chip('Start', false, startTypes, true) : null}
+                      </View>
+                      <Text style={{ fontFamily: SYS ?? F.medium, fontSize: 11, color: '#6C6A80' }}>Pick as many as you like, or type below</Text>
+                    </>
+                  )}
                 </View>
               ) : null}
               {m === last && !busy && !m.ask && (!m.local || !!screenOf(m)) && m.id !== 'hello' && nextGoals.length ? goalChips('Keep going', nextGoals) : null}
@@ -492,8 +517,9 @@ export default function Chat() {
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                     {m.ask.options.map(o => chip(o, multi.includes(o), () => answer(m.ask!, o)))}
                     {(m.ask.max ?? 1) > 1 && multi.length ? chip('Done', false, () => answerMany(m.ask!), true) : null}
+                    {chip('Skip', false, () => { if (busy) return; setMulti([]); ask('Skip', `Skip this one: ${m.ask!.q}`); })}
                   </View>
-                  {(m.ask.max ?? 1) > 1 ? <Text style={{ fontFamily: SYS ?? F.medium, fontSize: 11, color: '#6C6A80' }}>{`Pick up to ${m.ask.max}`}</Text> : null}
+                  <Text style={{ fontFamily: SYS ?? F.medium, fontSize: 11, color: '#6C6A80' }}>{(m.ask.max ?? 1) > 1 ? `Pick up to ${m.ask.max}, or type your own answer` : 'Or type your own answer'}</Text>
                 </View>
               ) : null}
             </View>

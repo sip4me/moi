@@ -11,6 +11,7 @@ import { CelebrateLayer, useToasting } from './Celebrate';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { icon3d } from '../../data/icons3d';
 import { haptic } from '../../lib/haptics';
+import { loadChats, requestOpenChat, when, type SavedChat } from '../../lib/routine/chats';
 import { ingredientsFromPhoto, itemFromPhoto, submitTyped, takeProductPhoto } from '../../lib/routine/capture';
 import { openStore, storeLinks } from '../../lib/routine/affiliate';
 import { KIND_COLOR, KIND_LABEL, MAX_REFRESH, retailerLinks, type Gap } from '../../lib/routine/gaps';
@@ -187,12 +188,9 @@ function Menu({ open, onClose, active }: { open: boolean; onClose: () => void; a
   const x = useRef(new Animated.Value(0)).current;
   useEffect(() => { Animated.timing(x, { toValue: open ? 1 : 0, duration: 240, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(); }, [open]);
   const s = useRoutine();
-  // Recents: the last things they asked Moi, newest first.
-  const [recents, setRecents] = useState<string[]>([]);
-  useEffect(() => {
-    if (!open) return;
-    AsyncStorage.getItem(CHAT_KEY).then(v => { try { const ms = v ? JSON.parse(v) : []; const seen = new Set<string>(); setRecents((ms as { role: string; text: string }[]).filter(m => m.role === 'user' && m.text).map(m => m.text).reverse().filter(t => (seen.has(t) ? false : (seen.add(t), true))).slice(0, 4)); } catch { setRecents([]); } }).catch(() => {});
-  }, [open]);
+  // Chats: earlier conversations, filed away by "New chat". Tap one to pick it back up.
+  const [chats, setChats] = useState<SavedChat[]>([]);
+  useEffect(() => { if (open) loadChats().then(setChats); }, [open]);
   const has = (steps?: { item?: unknown }[]) => (steps ?? []).some(z => !!z.item);
   const working: Area[] = [];
   if (has(s.wash) || has(s.every) || s.occasions.some(o => has(s.occ[o]))) working.push('hair');
@@ -241,12 +239,13 @@ function Menu({ open, onClose, active }: { open: boolean; onClose: () => void; a
                 );
               })}
               </View>
-              {recents.length ? <Text style={st.menuHead}>Recents</Text> : null}
-              {recents.length ? <View style={st.menuGroup}>{recents.map((t, i) => (
-                <Pressable key={i} onPress={() => { haptic('select'); onClose(); router.navigate('/routine/chat'); }} accessibilityRole="button" accessibilityLabel={`Recent: ${t}`}
+              {chats.length ? <Text style={st.menuHead}>Chats</Text> : null}
+              {chats.length ? <View style={st.menuGroup}>{chats.slice(0, 12).map(c => (
+                <Pressable key={c.id} onPress={() => { haptic('select'); onClose(); requestOpenChat(c.id); if (!path.startsWith('/routine/chat')) router.navigate('/routine/chat'); }} accessibilityRole="button" accessibilityLabel={`Open chat: ${c.title}, ${when(c.at)}`}
                   style={({ pressed, hovered, focused }: any) => [st.nav, hovered && { ...HOVER_RIM, backgroundColor: '#E6E8EB' }, pressed && { opacity: 0.7 }, focused && FOCUS_RING]}>
                   <MenuIco name="chat" />
-                  <Text numberOfLines={1} style={[st.navText, { flex: 1, fontSize: 14.5 }]}>{t}</Text>
+                  <Text numberOfLines={1} style={[st.navText, { flex: 1, fontSize: 14.5 }]}>{c.title}</Text>
+                  <Text style={{ fontFamily: F.medium, fontSize: 11.5, color: '#8A8DA0' }}>{when(c.at)}</Text>
                 </Pressable>
               ))}</View> : null}
               <View style={{ height: 1, backgroundColor: 'rgba(17,17,20,0.10)', marginHorizontal: 12, marginTop: 22, marginBottom: 10 }} />

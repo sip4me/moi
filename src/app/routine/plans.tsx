@@ -113,7 +113,7 @@ export default function Plans() {
     return (
       <Shell active="plans"
         footer={<View style={{ width: wide ? 420 : '100%', gap: 12, alignItems: 'center' }}>
-          <View style={{ width: '100%' }}><Btn label={hasInfo(s) ? 'See my picks' : 'Start with my goals'} onPress={() => router.replace(hasInfo(s) ? '/routine/gaps' : '/routine/about')} /></View>
+          <View style={{ width: '100%' }}><Btn label="Chat with Moi" onPress={() => router.replace('/routine/chat')} /></View>
           <Pressable onPress={toProfile} accessibilityRole="button" hitSlop={8}>
             <Text style={{ fontFamily: F.medium, fontWeight: '500', letterSpacing: -0.4, fontSize: 15, color: '#111114' }}>{signedIn ? 'My profile' : 'Save my account'}</Text>
           </Pressable>
