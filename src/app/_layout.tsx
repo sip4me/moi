@@ -84,7 +84,7 @@ function SubscriptionSync() {
 /** One way into Moi: the website, then onboarding (/start), then the plans, then the chat. Screens from former versions
  *  (the hair tracker, its onboarding and tabs, the old routine welcome) send people to that one path instead:
  *  the chat once they've picked a plan, onboarding before that. */
-const OPEN = new Set(['/', '/start', '/pricing', '/faq', '/privacy', '/terms', '/sign-in', '/settings', '/routine']);
+const OPEN = new Set(['/', '/start', '/pricing', '/faq', '/privacy', '/terms', '/contest', '/sign-in', '/settings', '/routine']);
 const OPEN_PREFIX = ['/routine/', '/join/', '/u/'];
 const CLOSED = new Set(['/routine/welcome', '/routine/setup']);
 function OnePath() {
@@ -135,7 +135,7 @@ function Frame({ children }: { children: React.ReactNode }) {
   const { width, height } = useWindowDimensions();
   const path = usePathname();
   // The front door, the routine builder and the legal pages are designed for laptops too, so they run full width.
-  const fullWidth = path === '/' || path.startsWith('/routine') || path === '/terms' || path === '/privacy' || path === '/faq' || path === '/pricing' || path === '/start';
+  const fullWidth = path === '/' || path.startsWith('/routine') || path === '/terms' || path === '/privacy' || path === '/contest' || path === '/faq' || path === '/pricing' || path === '/start';
   const framed = Platform.OS === 'web' && width >= 600 && height >= 560 && !fullWidth;
   if (!framed) return <View style={{ flex: 1 }}>{children}</View>;
   const h = Math.min(height - 48, 900);

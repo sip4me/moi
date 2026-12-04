@@ -53,6 +53,7 @@ function BlockView({ b }: { b: Block }) {
 /** A legal document page (Terms of Use, Privacy Policy): numbered contents on the left that link to each section, the text on the right. */
 export function LegalPage({ title, effective, intro, sections, other }: { title: string; effective: string; intro: string[]; sections: Section[]; other: { label: string; href: string } }) {
   const isTerms = title.startsWith('Terms');
+  const pair = isTerms || title.startsWith('Privacy'); // Terms and Privacy share a tab switch on phones; other pages get a plain link
   const { width } = useWindowDimensions();
   const wide = width >= 960;
   const [active, setActive] = useState<string>(sections[0]?.id ?? '');
@@ -123,7 +124,7 @@ export function LegalPage({ title, effective, intro, sections, other }: { title:
             <Pressable onPress={() => router.push('/')} accessibilityRole="link" accessibilityLabel="Moi home" style={({ focused }: any) => ({ borderRadius: 12, ...ring(focused) })}>
               <Logo size={wide ? 40 : 32} color={C.ink} />
             </Pressable>
-            {wide ? (
+            {wide || !pair ? (
               <Pressable onPress={() => router.push(other.href as any)} accessibilityRole="link"
                 style={({ hovered, pressed, focused }: any) => ({ paddingHorizontal: 16, paddingVertical: 10, borderRadius: 999, backgroundColor: pressed ? 'rgba(255,255,255,0.9)' : hovered ? 'rgba(255,255,255,0.8)' : 'rgba(255,255,255,0.6)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.9)', ...ring(focused) })}>
                 <Text style={{ fontFamily: F.semibold, fontSize: 14, color: NAVY }}>{other.label}</Text>

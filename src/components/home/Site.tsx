@@ -24,6 +24,7 @@ export const SITE_LINKS: { label: string; href: string }[] = [
   { label: 'Pricing', href: '/#pricing' },
   { label: 'FAQ', href: '/#faq' },
   { label: 'Looks', href: PINTEREST_URL },
+  { label: 'Contest', href: '/contest' },
   ...(DISCORD_URL ? [{ label: 'Community', href: DISCORD_URL }] : []),
 ];
 
