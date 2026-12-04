@@ -7,7 +7,10 @@ import { INK, Key, PINTEREST_URL, ring, useSiteWide, WINE } from '../components/
 import { ThemePicker } from '../components/routine/ThemePicker';
 import { Logo } from '../components/ui';
 import { haptic } from '../lib/haptics';
+import * as ImagePicker from 'expo-image-picker';
+import { ActivityIndicator } from 'react-native';
 import { loadLooks, lookTags, topLooks, type Look } from '../lib/routine/lookbook';
+import { tryOn } from '../lib/routine/tryOn';
 import { setRoutine, useRoutine, type Area } from '../lib/routine/model';
 import { fill } from '../lib/routine/shine';
 import { F } from '../theme';
@@ -210,6 +213,11 @@ const faceOf = (vibe?: string) => VIBES.find(v => v.key === vibe)?.face ?? 'Rose
 export default function Start() {
   const wide = useSiteWide();
   const [step, setStep] = useState(0);
+  // Screens in the order people see them: why they're here, the problem, the looks they love, what they have, budget,
+  // then the payoff (their picks, their 3 looks, the look on them, what it adds up to) and their colour before the plans.
+  // Screen keys: 0 goal, 1 area, 2 looks, 3 hair, 4 skin, 5 spend, 6 hardest, 7 Great picks, 8 found, 9 on you, 10 adds up, 11 colour.
+  const ORDER = [0, 1, 6, 2, 3, 4, 5, 7, 8, 9, 10, 11];
+  const k = ORDER[step];
   const [goal, setGoal] = useState<string | null>(null);
   const [area, setArea] = useState<Area | null>(null);
   const [vibes, setVibes] = useState<string[]>([]);
@@ -222,7 +230,23 @@ export default function Start() {
   const [full, setFull] = useState(false);
   const [looks, setLooks] = useState<Look[]>([]);
   const [picked, setPicked] = useState<string | null>(null);
-  const TOTAL = 11; // seven questions, Great picks, what Moi found (their 3 looks), what it adds up to, then their colour
+  // "See it on you": one preview of their selfie wearing the picked look. Kept only in this screen's memory.
+  const [preview, setPreview] = useState<string | null>(null);
+  const [trying, setTrying] = useState(false);
+  const [tryNote, setTryNote] = useState('');
+  const seeOnMe = async () => {
+    haptic('select'); setTryNote('');
+    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.9 }).catch(() => null);
+    const uri = res && !res.canceled ? res.assets?.[0]?.uri : null;
+    if (!uri) return;
+    const card = cards.find(c => c.id === picked) ?? cards[0];
+    setTrying(true);
+    const r = await tryOn(uri, { pin_id: looks.some(l => l.pin_id === card?.id) ? card.id : undefined, name: card?.name ?? 'Soft glam' });
+    setTrying(false);
+    if (r.ok) { setPreview(r.preview); haptic('success'); return; }
+    setTryNote(r.why === 'limit' ? 'You’ve used your free preview. Royal includes more.' : r.why === 'off' ? 'Previews are coming soon. Your routine is ready below.' : r.message ?? 'Moi couldn’t make the preview. Try another photo.');
+  };
+  const TOTAL = 12; // seven questions, Great picks, what Moi found (their 3 looks), see it on you, what it adds up to, then their colour
   // What they could keep in a year: about a quarter of their spend, and at least one $18 dud a month.
   const yearly = Math.max(Math.round(SPEND[spend] * 12 * 0.25), 12 * 18);
   const money = (v: number) => (v >= 300 ? '$300+' : `$${v}`);
@@ -253,22 +277,22 @@ export default function Start() {
 
   // Their 3 looks come from Moi's look library, matched to everything they answered.
   useEffect(() => {
-    if (step !== 6 && step !== 7) return;
+    if (k !== 5 && k !== 7) return;
     loadLooks().then(all => setLooks(topLooks(all, { area, vibes, length, texture, depth, undertone }))).catch(() => setLooks([]));
-  }, [step]);
+  }, [k]);
   const cards = looks.length
     ? looks.map(l => ({ id: l.pin_id, name: l.labels.name, tags: lookTags(l.labels), face: faceOf(l.labels.vibes?.find(v => vibes.includes(v)) ?? l.labels.vibes?.[0]), url: l.pin_url, img: l.image_url }))
     : (vibes.length ? vibes : ['soft glam', 'clean girl', 'siren']).slice(0, 3).map(v => { const o = VIBES.find(x => x.key === v)!; return { id: v, name: o.label, tags: [o.label], face: o.face, url: '', img: '' }; });
 
-  const ready = [!!goal, !!area, vibes.length > 0, true, true, true, pains.length > 0, true, !!picked, true, true][step];
-  const titles = ['What’s your beauty goal?', 'Where should Moi start?', 'Which looks are you drawn to?', 'Tell Moi about your hair.', 'And your skin.', 'How much do you spend on beauty a month?', 'What’s been hardest?', '', 'Here’s what Moi found.', 'It adds up.', 'Pick your look.'];
-  const subs = ['', 'You can add more later.', 'Pick up to 3.', 'So your looks work with what you have.', 'So every color suits you.', 'Moi keeps every pick inside it.', 'Pick all that apply.', '', '3 looks from Moi’s Pinterest, matched to you. Pick one to recreate.', '', 'Make Moi feel like yours.'];
+  const ready = [!!goal, !!area, vibes.length > 0, true, true, true, pains.length > 0, true, !!picked, !trying, true, true][k];
+  const titles = ['What’s your beauty goal?', 'Where should Moi start?', 'Which looks are you drawn to?', 'Tell Moi about your hair.', 'And your skin.', 'How much do you spend on beauty a month?', 'What’s been hardest?', '', 'Here’s what Moi found.', 'Want to see it on you?', 'It adds up.', 'Pick your look.'];
+  const subs = ['', 'You can add more later.', 'Pick up to 3.', 'So your looks work with what you have.', 'So every color suits you.', 'Moi keeps every pick inside it.', 'Pick all that apply.', '', '3 looks from Moi’s Pinterest, matched to you. Pick one to recreate.', 'Add a selfie and Moi shows you a preview of this look on you.', '', 'Make Moi feel like yours.'];
   const scroller = useRef<any>(null);
   const theme = useRoutine().theme;
   useEffect(() => { scroller.current?.scrollTo({ y: 0, animated: false }); }, [step]);
   const STEP_THEME = TOTAL - 1;
-  const title = titles[step];
-  const sub = subs[step];
+  const title = titles[k];
+  const sub = subs[k];
 
   return (
     <View {...fill('glass-bg')} style={{ flex: 1, backgroundColor: '#E6E7E2' }}>
@@ -302,9 +326,9 @@ export default function Start() {
           {sub ? <Text style={{ fontFamily: F.regular, fontSize: 16, color: '#4A4F63', marginTop: 8 }}>{sub}</Text> : null}
 
           <View style={{ marginTop: 28, gap: 12 }}>
-            {step === 0 ? GOALS.map(o => <Choice key={o.label} o={o} on={goal === o.label} onPress={() => { haptic('select'); setGoal(o.label); }} />) : null}
-            {step === 1 ? AREAS.map(o => <Choice key={o.key} o={o} on={area === o.key} onPress={() => { haptic('select'); setArea(o.key); }} />) : null}
-            {step === 2 ? (
+            {k === 0 ? GOALS.map(o => <Choice key={o.label} o={o} on={goal === o.label} onPress={() => { haptic('select'); setGoal(o.label); }} />) : null}
+            {k === 1 ? AREAS.map(o => <Choice key={o.key} o={o} on={area === o.key} onPress={() => { haptic('select'); setArea(o.key); }} />) : null}
+            {k === 2 ? (
               <>
                 {VIBES.map(o => {
                   const on = vibes.includes(o.key);
@@ -315,22 +339,22 @@ export default function Start() {
                 </Text>
               </>
             ) : null}
-            {step === 3 ? (
+            {k === 3 ? (
               <View style={{ borderRadius: 32, backgroundColor: 'rgba(255,255,255,0.85)', borderWidth: 1, borderColor: '#FFF', padding: 22, gap: 22 }}>
                 <Group title="Length">{LENGTHS.map(([k, l]) => <Pill key={k} label={l} on={length === k} onPress={() => { haptic('select'); setLength(length === k ? null : k); }} />)}</Group>
                 <Group title="Texture">{TEXTURES.map(([k, l]) => <Pill key={k} label={l} on={texture === k} onPress={() => { haptic('select'); setTexture(texture === k ? null : k); }} />)}</Group>
               </View>
             ) : null}
-            {step === 4 ? (
+            {k === 4 ? (
               <View style={{ borderRadius: 32, backgroundColor: 'rgba(255,255,255,0.85)', borderWidth: 1, borderColor: '#FFF', padding: 22, gap: 22 }}>
                 <Group title="Skin tone">{DEPTHS.map(([k, l, hex]) => <Pill key={k} label={l} swatch={hex} on={depth === k} onPress={() => { haptic('select'); setDepth(depth === k ? null : k); }} />)}</Group>
                 <Group title="Undertone">{UNDERTONES.map(([k, l]) => <Pill key={l} label={l} on={undertone === (k || 'unsure')} onPress={() => { haptic('select'); setUndertone(k || 'unsure'); }} />)}</Group>
               </View>
             ) : null}
-            {step === 5 ? <Slider steps={SPEND} value={spend} onChange={setSpend} show={money} unit="a month" left="$0" right="$300+" /> : null}
-            {step === 6 ? PAINS.map(o => <Choice key={o.label} o={o} multi on={pains.includes(o.label)} onPress={() => { haptic('select'); setPains(pains.includes(o.label) ? pains.filter(x => x !== o.label) : [...pains, o.label]); }} />) : null}
+            {k === 5 ? <Slider steps={SPEND} value={spend} onChange={setSpend} show={money} unit="a month" left="$0" right="$300+" /> : null}
+            {k === 6 ? PAINS.map(o => <Choice key={o.label} o={o} multi on={pains.includes(o.label)} onPress={() => { haptic('select'); setPains(pains.includes(o.label) ? pains.filter(x => x !== o.label) : [...pains, o.label]); }} />) : null}
             {/* "Great picks!": the looks they chose as glossy circles, then into their routine (after Spotify's playlist moment). */}
-            {step === 7 ? (
+            {k === 7 ? (
               <View style={{ alignItems: 'center', gap: 18, paddingTop: wide ? 120 : 90 }}>
                 <View style={{ flexDirection: 'row' }} accessibilityElementsHidden importantForAccessibility="no">
                   {cards.map((c, i) => (
@@ -348,14 +372,10 @@ export default function Start() {
                     ...({ boxShadow: '0 10px 28px rgba(31,36,48,0.14)', transition: 'transform .14s ease' } as object), ...ring(focused) })}>
                   <Text style={{ fontFamily: F.bold, fontSize: 19, letterSpacing: -0.3, color: '#111114' }}>Recreate this look</Text>
                 </Pressable>
-                <Pressable onPress={() => { haptic('select'); save(); setStep(TOTAL - 1); }} accessibilityRole="button" hitSlop={8}
-                  style={({ hovered, pressed, focused }: any) => ({ paddingHorizontal: 16, paddingVertical: 8, borderRadius: 12, backgroundColor: pressed ? 'rgba(158,53,80,0.12)' : hovered ? 'rgba(158,53,80,0.06)' : 'transparent', ...ring(focused) })}>
-                  <Text style={{ fontFamily: F.semibold, fontSize: 17, color: WINE }}>Not now</Text>
-                </Pressable>
               </View>
             ) : null}
             {/* "Your 3 looks": matched from Moi's look library. Pick one to recreate (no Pinterest login needed). */}
-            {step === 8 ? (
+            {k === 8 ? (
               <View style={{ gap: 14, marginTop: 6 }} accessibilityRole="radiogroup">
                 {cards.map(c => {
                   const on = picked === c.id;
@@ -389,13 +409,45 @@ export default function Start() {
                 </Pressable>
               </View>
             ) : null}
-            {step === 9 ? <Savings yearly={yearly} spend={money(SPEND[spend])} /> : null}
-            {step === STEP_THEME ? <ThemePicker value={theme} onChange={k => setRoutine(r => (r.theme === k ? r : { ...r, theme: k }))} /> : null}
+            {k === 9 ? (
+              <View style={{ borderRadius: 32, backgroundColor: 'rgba(255,255,255,0.85)', borderWidth: 1, borderColor: '#FFF', padding: 22, gap: 16, alignItems: 'center' }}>
+                {preview ? (
+                  <View style={{ width: '100%', maxWidth: 360, aspectRatio: 3 / 4, borderRadius: 24, overflow: 'hidden', backgroundColor: '#EEE' }}>
+                    <Image source={{ uri: preview }} style={{ width: '100%', height: '100%' }} resizeMode="cover" accessibilityLabel={`Preview of you with ${(cards.find(c => c.id === picked) ?? cards[0])?.name ?? 'the look'}`} />
+                    <View style={{ position: 'absolute', left: 12, top: 12, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: 'rgba(17,17,20,0.72)' }}>
+                      <Text style={{ fontFamily: F.semibold, fontSize: 12, color: '#FFF' }}>Preview</Text>
+                    </View>
+                  </View>
+                ) : (
+                  <View style={{ width: 120, height: 120, borderRadius: 60, overflow: 'hidden', backgroundColor: '#EEE' }}>
+                    {(() => { const c = cards.find(x => x.id === picked) ?? cards[0]; return c?.img ? <Image source={{ uri: c.img }} style={{ width: '100%', height: '100%' }} /> : FACES[c?.face ?? 'Rose'] ? <Image source={FACES[c?.face ?? 'Rose']} style={{ width: '100%', height: '100%' }} /> : null; })()}
+                  </View>
+                )}
+                <Text style={{ fontFamily: F.semibold, fontSize: 18, color: '#111114', textAlign: 'center' }}>{(cards.find(c => c.id === picked) ?? cards[0])?.name}</Text>
+                {preview ? (
+                  <Text style={{ fontFamily: F.regular, fontSize: 15, lineHeight: 21, color: '#4A4F63', textAlign: 'center' }}>Your full routine for this look, with the products, steps and shades, unlocks with Royal.</Text>
+                ) : trying ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><ActivityIndicator color={WINE} /><Text style={{ fontFamily: F.medium, fontSize: 15, color: '#4A4F63' }}>Putting the look on you…</Text></View>
+                ) : (
+                  <Pressable onPress={seeOnMe} accessibilityRole="button" accessibilityLabel="Add a selfie"
+                    style={({ hovered, pressed, focused }: any) => ({ height: 56, paddingHorizontal: 32, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? '#7E2A40' : hovered ? '#8E3048' : WINE, transform: [{ scale: pressed ? 0.97 : 1 }], ...ring(focused) })}>
+                    <Text style={{ fontFamily: F.bold, fontSize: 17, color: '#FFF' }}>Add a selfie</Text>
+                  </Pressable>
+                )}
+                {tryNote ? <Text accessibilityLiveRegion="polite" style={{ fontFamily: F.medium, fontSize: 14, color: WINE, textAlign: 'center' }}>{tryNote}</Text> : null}
+                <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start', maxWidth: 420 }}>
+                  <Svg width={16} height={16} viewBox="0 0 24 24" style={{ marginTop: 2 }}><Path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z" stroke="#4A4F63" strokeWidth={1.8} fill="none" strokeLinejoin="round" /></Svg>
+                  <Text style={{ flex: 1, fontFamily: F.regular, fontSize: 13, lineHeight: 18, color: '#4A4F63' }}>Your photo is used once to make this preview, then deleted. Moi never stores or shares it. For ages 18 and up.</Text>
+                </View>
+              </View>
+            ) : null}
+            {k === 10 ? <Savings yearly={yearly} spend={money(SPEND[spend])} /> : null}
+            {k === STEP_THEME ? <ThemePicker value={theme} onChange={k => setRoutine(r => (r.theme === k ? r : { ...r, theme: k }))} /> : null}
           </View>
           </ScrollView>
 
           <View style={{ paddingHorizontal: wide ? 24 : 20, paddingTop: 12 }}>
-          {step === 7 ? null : <Key label={step === TOTAL - 1 ? 'Pick your plan' : 'Next'} height={58} wide disabled={!ready} onPress={next} chevron={step < TOTAL - 1} />}
+          {k === 7 ? null : <Key label={step === TOTAL - 1 ? 'Pick your plan' : k === 9 ? (preview ? 'See my routine' : 'Skip for now') : 'Next'} height={58} wide disabled={!ready} onPress={next} chevron={step < TOTAL - 1} />}
           </View>
         </View>
       </SafeAreaView>
